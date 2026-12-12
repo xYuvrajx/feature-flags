@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:18                          # official Postgres image, version 18
+    container_name: feature-flags-dev-postgres
+    environment:                                # creates the database and user on the first start only
+      POSTGRES_DB: feature_flags
+      POSTGRES_USER: feature_flags
+      POSTGRES_PASSWORD: feature_flags
+    ports:
+      - "5432:5432"                             # Mac port 5432 → container port 5432
+    volumes:
+      - feature-flags-dev-postgres-data:/var/lib/postgresql   # data survives container restarts and deletes
+
+volumes:
+  feature-flags-dev-postgres-data:
+    name: feature-flags-dev-postgres-data       # exact name, no auto-added prefix
+    labels:
+      keep: "true"                              # protects the data from cleanup

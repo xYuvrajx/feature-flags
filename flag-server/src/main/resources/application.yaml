@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: flag-server
+  datasource: # where Postgres is (the port and names from compose.yaml)
+    url: jdbc:postgresql://localhost:5432/feature_flags
+    username: feature_flags
+    password: feature_flags
+    jpa:
+      hibernate:
+        ddl-auto: validate            # Flyway creates tables; Hibernate only checks they match
+      open-in-view: false             # no hidden DB queries after the controller finishes
