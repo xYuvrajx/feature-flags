@@ -1,11 +1,16 @@
 spring:
+  config:
+    import: optional:file:../.env[.properties]   # DB settings and secrets from the repo-root .env; in production, real environment variables
   application:
     name: flag-server
-  datasource: # where Postgres is (the port and names from compose.yaml)
-    url: jdbc:postgresql://localhost:5432/feature_flags
-    username: feature_flags
-    password: feature_flags
-    jpa:
-      hibernate:
-        ddl-auto: validate            # Flyway creates tables; Hibernate only checks they match
-      open-in-view: false             # no hidden DB queries after the controller finishes
+  datasource: # where Postgres is; every value comes from .env (or real environment variables in production)
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate            # Flyway creates tables; Hibernate only checks they match
+    open-in-view: false             # no hidden DB queries after the controller finishes
+
+jwt:
+  secret: ${JWT_SECRET}   # signs login tokens; at least 32 bytes
