@@ -24,8 +24,7 @@ public class User {
     private String passwordHash;
 
     // JPA needs an empty constructor to load rows
-    protected User() {
-    }
+    protected User() {}
 
     public User(String email, String passwordHash) {
         this.email = email;

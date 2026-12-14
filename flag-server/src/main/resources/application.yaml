@@ -1,6 +1,8 @@
 spring:
   config:
-    import: optional:file:../.env[.properties]   # DB settings and secrets from the repo-root .env; in production, real environment variables
+    import:   # DB settings and secrets from the repo-root .env; in production, real environment variables
+      - optional:file:../.env[.properties]   # started from flag-server/
+      - optional:file:.env[.properties]      # started from the repo root (IntelliJ); listed last so it wins
   application:
     name: flag-server
   datasource: # where Postgres is; every value comes from .env (or real environment variables in production)

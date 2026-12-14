@@ -36,8 +36,7 @@ public class AuthService {
         String email = request.email().toLowerCase();
         Optional<User> found = users.findByEmail(email);
 
-        boolean validLogin = found.isPresent()
-                && passwordEncoder.matches(request.password(), found.get().getPasswordHash());
+        boolean validLogin = found.isPresent() && passwordEncoder.matches(request.password(), found.get().getPasswordHash());
         if (!validLogin) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
         }
