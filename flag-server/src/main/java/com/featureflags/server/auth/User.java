@@ -6,6 +6,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
+
+import java.time.Instant;
 
 // One row of the "users" table (created by V1__create_users.sql).
 // passwordHash maps to password_hash automatically; created_at is filled by the database.
@@ -22,6 +26,14 @@ public class User {
 
     @Column(nullable = false)
     private String passwordHash;
+
+    @Generated
+    @Column(nullable = false, insertable = false, updatable = false)
+    private Instant createdAt;
+
+    @Generated(event = {EventType.INSERT, EventType.UPDATE})
+    @Column(nullable = false, insertable = false, updatable = false)
+    private Instant updatedAt;
 
     // JPA needs an empty constructor to load rows
     protected User() {}
@@ -41,5 +53,13 @@ public class User {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }
