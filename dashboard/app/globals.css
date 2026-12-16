@@ -1,15 +1,23 @@
+/* Same design system as the project's plan page: black and white, square corners, one yellow highlight.
+   The logo and the flag switches keep the green rounded toggle. */
 :root {
-  --paper: #f3f0e8;
-  --panel: #fbfaf6;
-  --ink: #1b1a17;
-  --ink-hover: #34322c;
-  --ink-soft: #6b675d;
-  --line: #d6d0c2;
-  --on: #1d7a46;
-  --on-bright: #3fbf74;
-  --off: #b3431f;
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #1a1a19);
+  --ink: light-dark(#111111, #ecece8);
+  --plane: light-dark(#d8d8d4, #2b2b29);
+  --muted: light-dark(#55554f, #a8a8a2);
+  --rule: light-dark(#111111, #4a4a46);
+  --field: light-dark(#ffffff, #222220);
+  --field-border: light-dark(#111111, #8a8a84);
+  --yel: #ffe600;
+  --on-yel: #111111;
+  --green: #3fbf74;
+  --on: light-dark(#1d7a46, #3fbf74);
+  --knob: #1b1a17;
+  --knob-off: light-dark(#ffffff, #a8a8a2);
+  --error: light-dark(#b3261e, #ff8a80);
   --sans: var(--font-sans), system-ui, sans-serif;
-  --mono: var(--font-mono), ui-monospace, monospace;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 * {
@@ -18,38 +26,39 @@
 
 body {
   margin: 0;
-  font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.5;
-  background: var(--paper);
+  font: 16px/1.55 var(--sans);
+  background: var(--bg);
   color: var(--ink);
-  -webkit-font-smoothing: antialiased;
 }
 
 main {
-  max-width: 920px;
+  max-width: 960px;
   margin: 48px auto;
   padding: 0 24px;
 }
 
 h1,
 h2 {
-  font-weight: 600;
-  letter-spacing: -0.01em;
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: 26px;
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 500;
+  line-height: 1.1;
 }
 
 h2 {
-  font-size: 22px;
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 600;
+  line-height: 1.15;
 }
 
+code,
 .mono {
   font-family: var(--mono);
+  font-size: 14px;
 }
 
 .wordmark {
@@ -58,12 +67,12 @@ h2 {
   flex-shrink: 0;
   gap: 10px;
   min-height: 24px;
-  white-space: nowrap;
   margin: 0;
   font-family: var(--mono);
   font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
   color: inherit;
   text-decoration: none;
 }
@@ -73,7 +82,7 @@ h2 {
   width: 28px;
   height: 16px;
   border-radius: 8px;
-  background: var(--on-bright);
+  background: var(--green);
 }
 
 .toggle-glyph::after {
@@ -84,24 +93,15 @@ h2 {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--knob);
 }
 
 .eyebrow {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
   overflow-wrap: anywhere;
-  margin: 0 0 6px;
-  font-family: var(--mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-soft);
-}
-
-.card {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 24px;
 }
 
 .stack {
@@ -114,60 +114,62 @@ label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-family: var(--mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 input,
 select,
 textarea {
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 400;
   line-height: 1.4;
-  text-transform: none;
-  letter-spacing: normal;
   color: var(--ink);
   padding: 10px 12px;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 3px;
+  background: var(--field);
+  border: 1px solid var(--field-border);
+  border-radius: 0;
 }
 
-/* Drawn by us: native selects differ in height and look per browser, and Safari ignores their padding */
-select {
-  appearance: none;
-  padding-right: 34px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231b1a17' stroke-width='1.6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  cursor: pointer;
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: 2px solid var(--ink);
-  outline-offset: -1px;
-  border-color: var(--ink);
+  outline-offset: 1px;
+}
+
+/* Drawn by us: native selects differ in height and look per browser, and Safari ignores their padding */
+select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
 }
 
 button {
   font-family: var(--sans);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.4;
   padding: 10px 16px;
-  color: var(--paper);
+  color: var(--bg);
   background: var(--ink);
   border: 1px solid var(--ink);
-  border-radius: 3px;
+  border-radius: 0;
   cursor: pointer;
 }
 
 button:hover:not(:disabled) {
-  background: var(--ink-hover);
+  background: var(--muted);
+  border-color: var(--muted);
 }
 
 button:focus-visible {
@@ -183,21 +185,24 @@ button:disabled {
 button.secondary {
   color: var(--ink);
   background: transparent;
+  border-color: var(--field-border);
 }
 
 button.secondary:hover:not(:disabled) {
-  background: var(--panel);
+  background: var(--plane);
+  border-color: var(--field-border);
 }
 
 button.danger {
-  color: var(--off);
+  color: var(--error);
   background: transparent;
-  border-color: var(--off);
+  border-color: var(--error);
 }
 
 button.danger:hover:not(:disabled) {
-  color: var(--paper);
-  background: var(--off);
+  color: var(--bg);
+  background: var(--error);
+  border-color: var(--error);
 }
 
 button.link {
@@ -206,8 +211,8 @@ button.link {
   align-self: flex-start;
   min-height: 24px;
   padding: 0;
+  font-weight: 500;
   white-space: nowrap;
-  font-weight: 400;
   color: var(--ink);
   background: none;
   border: none;
@@ -217,14 +222,27 @@ button.link {
 
 button.link:hover:not(:disabled) {
   background: none;
-  color: var(--ink-soft);
+  color: var(--muted);
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--rule);
+}
+
+.tag.strong {
+  color: var(--bg);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 .error {
   margin: 0;
-  font-family: var(--sans);
-  font-size: 13px;
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--off);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--error);
 }

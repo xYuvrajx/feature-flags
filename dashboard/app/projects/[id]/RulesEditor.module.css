@@ -4,36 +4,36 @@
   gap: 12px;
   margin: 0 0 16px;
   padding: 20px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--ink);
+  background: var(--plane);
+  border: 1px solid var(--rule);
 }
 
 .title {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .help {
   margin: 0;
-  padding-left: 18px;
-  font-size: 14px;
-  color: var(--ink-soft);
+  padding-left: 20px;
+  font-size: 15px;
+}
+
+.help li {
+  margin-bottom: 4px;
 }
 
 .help code {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink);
+  font-size: 14px;
 }
 
 .editor {
   width: 100%;
   min-height: 150px;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   resize: vertical;
 }

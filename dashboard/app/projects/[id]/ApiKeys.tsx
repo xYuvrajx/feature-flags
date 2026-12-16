@@ -142,7 +142,7 @@ export default function ApiKeys({ projectId }: { projectId: string }) {
             <li key={apiKey.id} className={apiKey.revokedAt ? `${styles.row} ${styles.revoked}` : styles.row}>
               <div className={styles.what}>
                 <span className={styles.name}>{apiKey.name}</span>
-                <span className={styles.env}>{apiKey.environment}</span>
+                <span className={apiKey.environment === "PROD" ? "tag strong" : "tag"}>{apiKey.environment}</span>
               </div>
               <div className={styles.when}>
                 {apiKey.revokedAt ? `Revoked ${dateFormat.format(new Date(apiKey.revokedAt))}` : `Created ${dateFormat.format(new Date(apiKey.createdAt))}`}

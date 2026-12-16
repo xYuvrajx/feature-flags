@@ -63,13 +63,22 @@ export default function LoginPage() {
           {exampleFlags.map((flag) => (
             <div key={flag.key} className={styles.row}>
               <span>{flag.key}</span>
-              <Light label="DEV" on={flag.dev} />
-              <Light label="PROD" on={flag.prod} />
+              <MiniSwitch label="DEV" on={flag.dev} />
+              <MiniSwitch label="PROD" on={flag.prod} />
             </div>
           ))}
         </div>
 
-        <p className={styles.note}>Changes reach every connected app in under a second.</p>
+        <div className={styles.figs}>
+          <div>
+            <b>&lt; 1 s</b>
+            <span>for a switch to reach every connected app</span>
+          </div>
+          <div>
+            <b>0 calls</b>
+            <span>over the network when an app checks a flag</span>
+          </div>
+        </div>
       </section>
 
       <section className={styles.formSide}>
@@ -114,10 +123,10 @@ export default function LoginPage() {
   );
 }
 
-function Light({ label, on }: { label: string; on: boolean }) {
+function MiniSwitch({ label, on }: { label: string; on: boolean }) {
   return (
     <span className={styles.env}>
-      <span className={on ? `${styles.light} ${styles.lit}` : styles.light} />
+      <span className={on ? `${styles.mini} ${styles.miniOn}` : styles.mini} />
       {label}
     </span>
   );
