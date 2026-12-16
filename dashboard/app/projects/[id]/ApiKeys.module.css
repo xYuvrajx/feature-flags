@@ -1,0 +1,170 @@
+.section {
+  margin-top: 56px;
+  padding-top: 28px;
+  border-top: 1px solid var(--ink);
+}
+
+.intro {
+  max-width: 36em;
+  margin: 8px 0 24px;
+  color: var(--ink-soft);
+}
+
+.create {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.nameField {
+  flex: 1;
+}
+
+.created {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0 8px;
+  padding: 18px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--on);
+}
+
+.createdTitle,
+.hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.hint code {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.secret {
+  padding: 10px 12px;
+  font-family: var(--mono);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.createdActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.createdActions button:global(.link) {
+  align-self: center;
+}
+
+.copyMessage {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--on);
+}
+
+.muted {
+  color: var(--ink-soft);
+}
+
+.list {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.revoked .what,
+.revoked .when {
+  color: var(--ink-soft);
+}
+
+.revoked .name {
+  text-decoration: line-through;
+}
+
+.what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.env {
+  padding: 1px 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.when {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.action {
+  justify-self: end;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  font-size: 14px;
+  color: var(--off);
+}
+
+.confirm button:global(.link) {
+  align-self: center;
+}
+
+@media (max-width: 640px) {
+  .create {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .action,
+  .confirm {
+    justify-self: start;
+    justify-content: flex-start;
+  }
+}
