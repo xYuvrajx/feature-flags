@@ -2,6 +2,7 @@ package com.featureflags.server.apikey;
 
 import com.featureflags.server.project.Environment;
 import com.featureflags.server.project.ProjectService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,11 +23,13 @@ public class ApiKeyService {
 
     private final ApiKeyRepository apiKeys;
     private final ProjectService projectService;
+    private final ApplicationEventPublisher events;
     private final SecureRandom random = new SecureRandom();
 
-    public ApiKeyService(ApiKeyRepository apiKeys, ProjectService projectService) {
+    public ApiKeyService(ApiKeyRepository apiKeys, ProjectService projectService, ApplicationEventPublisher events) {
         this.apiKeys = apiKeys;
         this.projectService = projectService;
+        this.events = events;
     }
 
     public CreatedApiKey create(Long ownerId, Long projectId, String name, Environment environment) {
@@ -52,6 +55,7 @@ public class ApiKeyService {
         if (apiKey.getRevokedAt() != null) return;
 
         apiKey.setRevokedAt(Instant.now());
+        events.publishEvent(new ApiKeyRevokedEvent(apiKey.getId(), apiKey.getProjectId(), apiKey.getEnvironment()));
     }
 
     public Optional<ApiKey> findActive(String key) {

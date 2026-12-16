@@ -3,6 +3,7 @@ package com.featureflags.server.flag;
 import com.featureflags.server.project.Environment;
 import com.featureflags.server.project.ProjectService;
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,17 +17,23 @@ public class FlagService {
 
     private final FlagRepository flags;
     private final ProjectService projectService;
+    private final ApplicationEventPublisher events;
 
-    public FlagService(FlagRepository flags, ProjectService projectService) {
+    public FlagService(FlagRepository flags, ProjectService projectService, ApplicationEventPublisher events) {
         this.flags = flags;
         this.projectService = projectService;
+        this.events = events;
     }
 
     public Flag create(Long ownerId, Long projectId, String key, String description) {
         projectService.findOwned(projectId, ownerId);
 
         try {
-            return flags.save(new Flag(projectId, key, description));
+            Flag flag = flags.save(new Flag(projectId, key, description));
+            for (Environment environment : Environment.values()) {
+                events.publishEvent(new FlagChangedEvent(projectId, environment));
+            }
+            return flag;
         } catch (DataIntegrityViolationException ex) {
             if (ex.getCause() instanceof ConstraintViolationException cause
                     && Flag.UNIQUE_PROJECT_KEY.equals(cause.getConstraintName())) {
@@ -51,6 +58,7 @@ public class FlagService {
         FlagConfig config = flag.getConfigs().get(environment);
         config.setEnabled(enabled);
 
+        events.publishEvent(new FlagChangedEvent(projectId, environment));
         return flag;
     }
 
@@ -63,6 +71,7 @@ public class FlagService {
         FlagConfig config = flag.getConfigs().get(environment);
         config.setRules(rules);
 
+        events.publishEvent(new FlagChangedEvent(projectId, environment));
         return flag;
     }
 }

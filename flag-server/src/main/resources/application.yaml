@@ -16,6 +16,9 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true   # a typo like "user" instead of "users" is a 400, not silently dropped
+  threads:
+    virtual:
+      enabled: true                 # requests, @Scheduled pings and SSE sends run on cheap virtual threads
 
 jwt:
   secret: ${JWT_SECRET}   # signs login tokens; at least 32 bytes

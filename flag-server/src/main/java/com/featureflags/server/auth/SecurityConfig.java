@@ -2,6 +2,7 @@ package com.featureflags.server.auth;
 
 import com.featureflags.server.apikey.ApiKeyFilter;
 import com.featureflags.server.apikey.ApiKeyService;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,7 +35,8 @@ public class SecurityConfig {
         http.securityMatcher("/sdk/**");
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-        http.authorizeHttpRequests(rules -> rules.anyRequest().authenticated());
+        // A stream ends with an internal ASYNC dispatch of the already-checked request; ApiKeyFilter doesn't run on it
+        http.authorizeHttpRequests(rules -> rules.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll().anyRequest().authenticated());
         http.addFilterBefore(new ApiKeyFilter(apiKeyService), AnonymousAuthenticationFilter.class);
         http.exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
         return http.build();
