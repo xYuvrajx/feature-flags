@@ -13,6 +13,9 @@ spring:
     hibernate:
       ddl-auto: validate            # Flyway creates tables; Hibernate only checks they match
     open-in-view: false             # no hidden DB queries after the controller finishes
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # a typo like "user" instead of "users" is a 400, not silently dropped
 
 jwt:
   secret: ${JWT_SECRET}   # signs login tokens; at least 32 bytes

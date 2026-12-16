@@ -8,7 +8,7 @@ public final class RuleEvaluator {
     private RuleEvaluator() {}
 
     public static boolean isEnabled(Flag flag, FlagContext context) {
-        if (!flag.enabled()) return false;
+        if (flag == null || !flag.enabled()) return false;
         if (flag.rules().isEmpty()) return true;
 
         for (Rule rule : flag.rules()) {
@@ -27,7 +27,9 @@ public final class RuleEvaluator {
 
         if (rule.attribute() != null) {
             String value = context.attributes().get(rule.attribute());
-            boolean listed = value != null && rule.values().contains(value);
+            if (value == null) return false;
+
+            boolean listed = rule.values().contains(value);
             boolean passes = switch (rule.operator()) {
                 case IN -> listed;
                 case NOT_IN -> !listed;
