@@ -23,6 +23,6 @@
     <modules>
         <module>flag-server</module>       <!-- add a line for each new module -->
         <module>flag-client</module>
-        <module>demo-shop</module>
+        <module>sample-client-app</module>
     </modules>
 </project>

@@ -8,7 +8,7 @@
         <version>0.0.1-SNAPSHOT</version>
     </parent>
 
-    <artifactId>demo-shop</artifactId>
+    <artifactId>sample-client-app</artifactId>
 
     <dependencies>
         <dependency>

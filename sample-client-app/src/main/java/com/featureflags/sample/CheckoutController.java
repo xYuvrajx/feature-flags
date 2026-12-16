@@ -1,6 +1,6 @@
-package com.featureflags.demo;
+package com.featureflags.sample;
 
-import com.featureflags.demo.ShopDto.CheckoutResponse;
+import com.featureflags.sample.CheckoutDto.CheckoutResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,11 +8,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-public class ShopController {
+public class CheckoutController {
 
     private final CheckoutService checkoutService;
 
-    public ShopController(CheckoutService checkoutService) {
+    public CheckoutController(CheckoutService checkoutService) {
         this.checkoutService = checkoutService;
     }
 

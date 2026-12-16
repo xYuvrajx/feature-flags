@@ -1,12 +1,12 @@
-package com.featureflags.demo;
+package com.featureflags.sample;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class DemoShopApplication {
+public class SampleClientApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(DemoShopApplication.class, args);
+        SpringApplication.run(SampleClientApplication.class, args);
     }
 }

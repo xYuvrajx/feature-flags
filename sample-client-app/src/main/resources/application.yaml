@@ -4,7 +4,7 @@ spring:
       - optional:file:../.env[.properties]
       - optional:file:.env[.properties]
   application:
-    name: demo-shop
+    name: sample-client-app
 
 server:
   port: 8081

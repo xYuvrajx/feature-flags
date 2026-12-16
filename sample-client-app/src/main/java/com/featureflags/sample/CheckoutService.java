@@ -1,4 +1,4 @@
-package com.featureflags.demo;
+package com.featureflags.sample;
 
 import com.featureflags.client.FlagClient;
 import com.featureflags.client.FlagContext;
