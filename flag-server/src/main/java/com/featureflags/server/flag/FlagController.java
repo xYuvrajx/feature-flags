@@ -3,6 +3,7 @@ package com.featureflags.server.flag;
 import com.featureflags.server.flag.FlagDto.CreateFlagRequest;
 import com.featureflags.server.flag.FlagDto.FlagResponse;
 import com.featureflags.server.flag.FlagDto.UpdateFlagConfigRequest;
+import com.featureflags.server.flag.FlagDto.UpdateFlagRulesRequest;
 import com.featureflags.server.project.Environment;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -57,10 +59,34 @@ public class FlagController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
+    @PutMapping("/{flagId}/environments/{environment}/rules")
+    ResponseEntity<FlagResponse> setRules(@AuthenticationPrincipal Jwt jwt, @PathVariable Long projectId, @PathVariable Long flagId,
+                                          @PathVariable Environment environment, @Valid @RequestBody UpdateFlagRulesRequest request) {
+        request.rules().forEach(this::checkRule);
+
+        Long ownerId = Long.valueOf(jwt.getSubject());
+        Flag flag = flagService.setRules(ownerId, projectId, flagId, environment, request.rules());
+        FlagResponse response = toResponse(flag);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    private void checkRule(Rule rule) {
+        boolean anyConditionSet = rule.users() != null || rule.attribute() != null || rule.percent() != null;
+        if (!anyConditionSet) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each rule needs users, an attribute or a percent");
+
+        boolean noneSet = rule.attribute() == null && rule.operator() == null && rule.values() == null;
+        boolean allSet = rule.attribute() != null && rule.operator() != null && rule.values() != null;
+        if (!noneSet && !allSet) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A rule's attribute, operator and values must be set together");
+    }
+
     private FlagResponse toResponse(Flag flag) {
         Map<Environment, Boolean> enabled = new EnumMap<>(Environment.class);
-        flag.getConfigs().forEach((environment, config) -> enabled.put(environment, config.isEnabled()));
+        Map<Environment, List<Rule>> rules = new EnumMap<>(Environment.class);
+        flag.getConfigs().forEach((environment, config) -> {
+            enabled.put(environment, config.isEnabled());
+            rules.put(environment, config.getRules());
+        });
 
-        return new FlagResponse(flag.getId(), flag.getKey(), flag.getDescription(), enabled);
+        return new FlagResponse(flag.getId(), flag.getKey(), flag.getDescription(), enabled, rules);
     }
 }

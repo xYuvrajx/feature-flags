@@ -24,9 +24,7 @@ public class AuthService {
     // Creates the account and logs the user in right away
     public String register(AuthRequest request) {
         String email = request.email().toLowerCase(); // Bob@x.com and bob@x.com are the same account
-        if (users.existsByEmail(email)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
-        }
+        if (users.existsByEmail(email)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
         User user = users.save(new User(email, passwordEncoder.encode(request.password()))); // store only the hash
         return jwtService.createToken(user);
     }
@@ -37,9 +35,7 @@ public class AuthService {
         Optional<User> found = users.findByEmail(email);
 
         boolean validLogin = found.isPresent() && passwordEncoder.matches(request.password(), found.get().getPasswordHash());
-        if (!validLogin) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
-        }
+        if (!validLogin) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
 
         User user = found.get();
         return jwtService.createToken(user);

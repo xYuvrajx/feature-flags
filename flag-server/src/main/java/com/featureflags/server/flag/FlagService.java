@@ -53,4 +53,16 @@ public class FlagService {
 
         return flag;
     }
+
+    @Transactional
+    public Flag setRules(Long ownerId, Long projectId, Long flagId, Environment environment, List<Rule> rules) {
+        projectService.findOwned(projectId, ownerId);
+
+        Flag flag = flags.findByIdAndProjectId(flagId, projectId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Flag not found"));
+
+        FlagConfig config = flag.getConfigs().get(environment);
+        config.setRules(rules);
+
+        return flag;
+    }
 }
