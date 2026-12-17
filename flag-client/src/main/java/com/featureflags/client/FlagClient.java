@@ -25,8 +25,9 @@ import java.util.stream.Stream;
 public class FlagClient implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(FlagClient.class);
-    private static final URI FLAGS_URI = URI.create("http://localhost:8080/sdk/v1/flags");
-    private static final URI STREAM_URI = URI.create("http://localhost:8080/sdk/v1/stream");
+    private static final String SERVER_URL = System.getenv().getOrDefault("FLAG_SERVER_URL", "http://localhost:8080");
+    private static final URI FLAGS_URI = URI.create(SERVER_URL + "/sdk/v1/flags");
+    private static final URI STREAM_URI = URI.create(SERVER_URL + "/sdk/v1/stream");
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(30);
     private static final Duration RECONNECT_DELAY = Duration.ofSeconds(5);
     private static final Duration MAX_SILENCE = Duration.ofSeconds(60);
