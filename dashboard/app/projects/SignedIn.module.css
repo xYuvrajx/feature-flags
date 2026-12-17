@@ -23,6 +23,20 @@
   overflow-wrap: anywhere;
 }
 
+.accountLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .accountLink:hover {
+    color: var(--muted);
+  }
+}
+
 @media (max-width: 560px) {
   .email {
     display: none;

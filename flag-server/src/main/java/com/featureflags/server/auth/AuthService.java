@@ -1,6 +1,7 @@
 package com.featureflags.server.auth;
 
 import com.featureflags.server.auth.AuthDto.AuthRequest;
+import com.featureflags.server.auth.AuthDto.ChangePasswordRequest;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -51,6 +53,25 @@ public class AuthService {
 
         User user = found.get();
         return jwtService.createToken(user);
+    }
+
+    // A wrong current password is the form's mistake, so 400: a 401 would make the dashboard log the user out
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        User user = users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
+
+        boolean currentMatches = !tooLongForBcrypt(request.currentPassword()) && passwordEncoder.matches(request.currentPassword(), user.getPasswordHash());
+        if (!currentMatches) throw fieldError("currentPassword", "Current password is wrong");
+        if (tooLongForBcrypt(request.newPassword())) throw fieldError("newPassword", "Too long: at most 72 bytes, and letters outside English take 2 to 4 bytes each");
+
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        users.save(user);
+    }
+
+    // Same "errors" shape as a failed @Valid, so the dashboard can show it under the field
+    private ResponseStatusException fieldError(String field, String message) {
+        ResponseStatusException ex = new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+        ex.getBody().setProperty("errors", Map.of(field, message));
+        return ex;
     }
 
     // BCrypt can't take more than 72 bytes, and @Size(max = 72) counts characters, not bytes

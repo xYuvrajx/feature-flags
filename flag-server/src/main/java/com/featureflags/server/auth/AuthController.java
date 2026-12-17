@@ -1,6 +1,7 @@
 package com.featureflags.server.auth;
 
 import com.featureflags.server.auth.AuthDto.AuthRequest;
+import com.featureflags.server.auth.AuthDto.ChangePasswordRequest;
 import com.featureflags.server.auth.AuthDto.TokenResponse;
 import com.featureflags.server.auth.AuthDto.UserResponse;
 import jakarta.validation.Valid;
@@ -10,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,5 +44,11 @@ public class AuthController {
     ResponseEntity<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
         UserResponse response = new UserResponse(Long.valueOf(jwt.getSubject()), jwt.getClaimAsString("email"));
         return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    @PutMapping("/me/password")
+    ResponseEntity<Void> changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(Long.valueOf(jwt.getSubject()), request);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -1,0 +1,23 @@
+.intro {
+  max-width: 36em;
+  margin: 10px 0 28px;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.form {
+  max-width: 360px;
+}
+
+.fieldHint {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--plane);
+}

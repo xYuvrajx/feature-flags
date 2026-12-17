@@ -43,6 +43,9 @@ export default function SignedIn({ children }: { children: ReactNode }) {
         {ready && (
           <div className={styles.account}>
             {user && <span className={styles.email}>{user.email}</span>}
+            <Link href="/account" className={styles.accountLink}>
+              Account
+            </Link>
             <button type="button" className="link" onClick={() => logout()}>
               Log out
             </button>
