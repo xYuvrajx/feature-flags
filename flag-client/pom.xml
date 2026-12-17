@@ -3,12 +3,40 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.featureflags</groupId>
+        <groupId>io.github.xyuvrajx</groupId>
         <artifactId>feature-flags</artifactId>
         <version>0.0.1-SNAPSHOT</version>
     </parent>
 
     <artifactId>flag-client</artifactId>
+    <!-- Its own version: change it (and sample-client-app's dependency) to publish a new release on the next push to main -->
+    <version>0.1.0</version>
+
+    <name>flag-client</name>
+    <description>Java client for the feature-flags server: flags kept in memory, updated live over SSE, with a Spring Boot starter</description>
+    <url>https://github.com/xYuvrajx/feature-flags</url>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/license/mit</url>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>Yuvraj Chaudhari</name>
+            <url>https://github.com/xYuvrajx</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <url>https://github.com/xYuvrajx/feature-flags</url>
+    </scm>
+
+    <properties>
+        <java.version>21</java.version>   <!-- a library: apps on Java 21+ can use it, not only Java 25 -->
+    </properties>
 
     <dependencies>
         <dependency>
@@ -25,4 +53,80 @@
             <optional>true</optional>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!-- The published pom must stand alone: no parent, dependency versions written out -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>1.10.1</version>
+                <configuration>
+                    <flattenMode>ossrh</flattenMode>
+                </configuration>
+                <executions>
+                    <execution>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- Only for the release workflow: Maven Central wants sources, Javadoc and signatures -->
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <autoPublish>true</autoPublish>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
