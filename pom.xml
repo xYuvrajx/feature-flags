@@ -10,8 +10,8 @@
         <relativePath/>
     </parent>
 
-    <!-- this whole project's name -->
-    <groupId>com.featureflags</groupId>
+    <!-- this whole project's name; io.github.<GitHub user> is a groupId Maven Central lets us publish under -->
+    <groupId>io.github.xyuvrajx</groupId>
     <artifactId>feature-flags</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>   <!-- no code here, just groups modules -->
