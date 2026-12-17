@@ -153,16 +153,23 @@ export default function ApiKeys({ projectId }: { projectId: string }) {
             aria-describedby={createError ? "key-create-error" : undefined}
           />
         </label>
-        <label>
-          Environment
-          <select value={environment} onChange={(e) => setEnvironment(e.target.value as Environment)}>
+        <fieldset className={styles.envPicker}>
+          <legend>Environment</legend>
+          <div className={styles.envOptions}>
             {ENVIRONMENTS.map((env) => (
-              <option key={env} value={env}>
+              <label key={env} className={styles.envOption}>
+                <input
+                  type="radio"
+                  name="environment"
+                  value={env}
+                  checked={environment === env}
+                  onChange={() => setEnvironment(env)}
+                />
                 {env}
-              </option>
+              </label>
             ))}
-          </select>
-        </label>
+          </div>
+        </fieldset>
         <button type="submit" aria-disabled={creating}>
           Create key
         </button>

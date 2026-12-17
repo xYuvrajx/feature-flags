@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -136,15 +137,25 @@ export default function LoginPage() {
 
           <label>
             Password
-            <input
-              type="password"
-              autoComplete={isLogin ? "current-password" : "new-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              required
-              aria-invalid={!!fieldErrors.password}
-            />
+            <span className={styles.passwordBox}>
+              <input
+                type={showPassword ? "text" : "password"}
+                autoComplete={isLogin ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={8}
+                required
+                aria-invalid={!!fieldErrors.password}
+              />
+              <button
+                type="button"
+                className={styles.reveal}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
             {fieldErrors.password && (
               <span className="error" role="alert">
                 {fieldErrors.password}

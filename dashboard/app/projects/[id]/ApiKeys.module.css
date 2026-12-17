@@ -22,6 +22,61 @@
   flex: 1;
 }
 
+/* Two options, so a switch instead of a select: a native select's menu looks different in every browser */
+.envPicker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.envPicker legend {
+  float: left;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.envOptions {
+  display: flex;
+}
+
+.envOption {
+  position: relative;
+  padding: 10px 14px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+  background: var(--field);
+  border: 1px solid var(--field-border);
+  cursor: pointer;
+}
+
+.envOption + .envOption {
+  border-left: 0;
+}
+
+.envOption:has(input:checked) {
+  color: var(--bg);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.envOption:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.envOption input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* The page's one yellow highlight, like the plan page: the key you must copy now. Dark text in both themes. */
 .created {
   --ink: #111111;
@@ -182,6 +237,11 @@
   .create {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .envOption {
+    flex: 1;
+    align-items: center;
   }
 
   .list {
