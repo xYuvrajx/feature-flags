@@ -65,7 +65,7 @@ export default function ProjectPage() {
     };
   }, [project]);
 
-  // Unsaved rules: ask before a link, a reload or closing the tab throws them away
+cli  // Unsaved rules: ask before a link, Back, a reload or closing the tab throws them away
   useEffect(() => {
     if (!rulesEdited) return;
     const token = localStorage.getItem(TOKEN_KEY);
@@ -79,11 +79,20 @@ export default function ProjectPage() {
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (rulesSaving || !window.confirm(DISCARD_RULES)) event.preventDefault();
     };
+    // Back and Forward between dashboard pages don't unload the page; only the Navigation API can stop them
+    const navigation = "navigation" in window ? (window.navigation as EventTarget) : null;
+    const onNavigate = (event: Event) => {
+      const { navigationType } = event as Event & { navigationType: string };
+      if (navigationType !== "traverse" || !event.cancelable) return;
+      if (rulesSaving || !window.confirm(DISCARD_RULES)) event.preventDefault();
+    };
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onLinkClick, true);
+    navigation?.addEventListener("navigate", onNavigate);
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onLinkClick, true);
+      navigation?.removeEventListener("navigate", onNavigate);
     };
   }, [rulesEdited, rulesSaving]);
 
