@@ -65,7 +65,7 @@ export default function ProjectPage() {
     };
   }, [project]);
 
-cli  // Unsaved rules: ask before a link, Back, a reload or closing the tab throws them away
+  // Unsaved rules: ask before a link, Back, a reload or closing the tab throws them away
   useEffect(() => {
     if (!rulesEdited) return;
     const token = localStorage.getItem(TOKEN_KEY);
