@@ -39,6 +39,12 @@ Create a project, a flag named `new-checkout`, and a DEV API key in the dashboar
 
 ## Deployment
 
+| Part | Runs on | Deploys when |
+|---|---|---|
+| [Dashboard](https://featureflags-dashboard.vercel.app) | Vercel | `dashboard/` changes on `main` |
+| [Flag server](https://feature-flags-server-bnsj.onrender.com) | Render, with Neon Postgres | `flag-server/`, `Dockerfile`, `pom.xml` or `.mvn/` changes on `main` |
+| `io.github.xyuvrajx:flag-client` | Maven Central | `flag-client/pom.xml` has a version Central doesn't have yet |
+
 The root Dockerfile builds only the flag server. Run the sample app locally for development.
 
 ```sh
