@@ -1,3 +1,4 @@
+/* No top border: the flag's row above already draws that line */
 .panel {
   display: flex;
   flex-direction: column;
@@ -6,13 +7,20 @@
   padding: 20px;
   background: var(--plane);
   border: 1px solid var(--rule);
+  border-top: 0;
 }
 
 .title {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
+  line-height: inherit;
   overflow-wrap: anywhere;
+}
+
+.off {
+  margin: 0;
+  font-weight: 600;
 }
 
 .help {
@@ -25,10 +33,6 @@
   margin-bottom: 4px;
 }
 
-.help code {
-  font-size: 14px;
-}
-
 .editor {
   width: 100%;
   min-height: 150px;
@@ -38,13 +42,16 @@
   resize: vertical;
 }
 
+/* iPhones zoom into any field under 16 px */
+@media (pointer: coarse) {
+  .editor {
+    font-size: 16px;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
-}
-
-.actions button:global(.link) {
-  align-self: center;
 }

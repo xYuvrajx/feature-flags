@@ -37,8 +37,10 @@
   border-bottom: 1px solid var(--rule);
 }
 
-.row:hover {
-  background: var(--plane);
+@media (hover: hover) {
+  .row:hover {
+    background: var(--plane);
+  }
 }
 
 .row:focus-visible {

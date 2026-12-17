@@ -2,15 +2,19 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
+import { ignoreHeldEnter } from "@/lib/keyboard";
 import type { Project } from "@/lib/types";
 import styles from "./page.module.css";
 
 export default function ProjectsPage() {
+  const router = useRouter();
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [name, setName] = useState("");
   const [createError, setCreateError] = useState("");
+  const [nameInvalid, setNameInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function load() {
@@ -29,18 +33,28 @@ export default function ProjectsPage() {
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
+
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setCreateError("Enter a project name.");
+      setNameInvalid(true);
+      return;
+    }
+
     setBusy(true);
     setCreateError("");
+    setNameInvalid(false);
 
     try {
-      await api<Project>("/projects", { method: "POST", body: { name } });
-      setName("");
-      await load();
+      const project = await api<Project>("/projects", { method: "POST", body: { name: trimmed } });
+      router.push(`/projects/${project.id}`);
     } catch (e) {
+      setBusy(false);
       if (!(e instanceof ApiError)) throw e;
       setCreateError(e.fieldErrors.name ?? e.message);
-    } finally {
-      setBusy(false);
+      // A taken or invalid name is the field's fault; a network or server failure isn't
+      setNameInvalid(e.status === 400 || e.status === 409);
     }
   }
 
@@ -50,22 +64,32 @@ export default function ProjectsPage() {
       <h1>Your projects</h1>
       <p className={styles.intro}>Each project has its own flags, a DEV and a PROD switch for each, and its own API keys.</p>
 
-      <form className={styles.create} onSubmit={handleCreate}>
+      <form className={styles.create} onSubmit={handleCreate} onKeyDown={ignoreHeldEnter}>
         <input
           aria-label="New project name"
-          placeholder="New project name, e.g. Web shop"
+          placeholder="Name, e.g. Web shop"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={100}
           required
+          aria-invalid={nameInvalid}
+          aria-describedby={createError ? "create-error" : undefined}
         />
-        <button type="submit" disabled={busy}>
+        <button type="submit" aria-disabled={busy}>
           Create project
         </button>
       </form>
-      {createError && <p className="error">{createError}</p>}
+      {createError && (
+        <p id="create-error" className="error" role="alert">
+          {createError}
+        </p>
+      )}
 
-      {loadError && <p className="error">{loadError}</p>}
+      {loadError && (
+        <p className="error" role="alert">
+          {loadError}
+        </p>
+      )}
       {projects === null && !loadError && <p className={styles.muted}>Loading…</p>}
       {projects?.length === 0 && <p className={styles.muted}>No projects yet. Create one above to start adding flags.</p>}
 
@@ -75,7 +99,9 @@ export default function ProjectsPage() {
             <li key={project.id}>
               <Link href={`/projects/${project.id}`} className={styles.row}>
                 <span className={styles.name}>{project.name}</span>
-                <span className={styles.open}>Open →</span>
+                <span className={styles.open} aria-hidden="true">
+                  Open →
+                </span>
               </Link>
             </li>
           ))}

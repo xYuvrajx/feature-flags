@@ -25,6 +25,7 @@
 }
 
 .board {
+  max-width: 36rem;
   font-family: var(--mono);
   font-size: 14px;
   border-top: 1px solid var(--rule);
@@ -50,7 +51,7 @@
   width: 22px;
   height: 12px;
   border-radius: 6px;
-  background: var(--knob-off);
+  background: var(--bg);
   border: 1px solid var(--muted);
 }
 
@@ -80,11 +81,13 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px;
+  max-width: 36rem;
 }
 
 .figs div {
   padding-top: 8px;
   border-top: 2px solid var(--rule);
+  text-wrap: pretty;
 }
 
 .figs b {
@@ -115,9 +118,36 @@
   color: var(--muted);
 }
 
+.fieldHint {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--plane);
+}
+
+.form button:global(.link) {
+  margin-top: 8px;
+  white-space: normal;
+  text-align: left;
+}
+
+@media (max-height: 500px) {
+  .board,
+  .figs {
+    display: none;
+  }
+}
+
 @media (max-width: 820px) {
   .page {
     grid-template-columns: 1fr;
+    align-content: start;
   }
 
   .brand {

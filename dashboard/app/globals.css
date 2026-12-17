@@ -10,7 +10,6 @@
   --field: light-dark(#ffffff, #222220);
   --field-border: light-dark(#111111, #8a8a84);
   --yel: #ffe600;
-  --on-yel: #111111;
   --green: #3fbf74;
   --on: light-dark(#1d7a46, #3fbf74);
   --knob: #1b1a17;
@@ -22,6 +21,11 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Room for the flag table's sticky header when focus scrolls the page */
+html {
+  scroll-padding-top: 52px;
 }
 
 body {
@@ -41,6 +45,7 @@ h1,
 h2 {
   margin: 0;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 h1 {
@@ -55,10 +60,38 @@ h2 {
   line-height: 1.15;
 }
 
-code,
-.mono {
+/* A page's heading gets focus from code, for screen readers; it isn't something to click */
+h1:focus {
+  outline: none;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+code {
   font-family: var(--mono);
   font-size: 14px;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 
 .wordmark {
@@ -144,6 +177,11 @@ textarea:focus {
   outline-offset: 1px;
 }
 
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
 /* Drawn by us: native selects differ in height and look per browser, and Safari ignores their padding */
 select {
   appearance: none;
@@ -154,9 +192,10 @@ select {
   cursor: pointer;
 }
 
+/* Same 16 px as the fields, so a button and a field side by side are the same height */
 button {
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
   padding: 10px 16px;
@@ -167,17 +206,13 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
-  background: var(--muted);
-  border-color: var(--muted);
-}
-
 button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
-button:disabled {
+/* Busy buttons use aria-disabled, not disabled: a disabled button drops keyboard focus */
+button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
 }
@@ -188,27 +223,15 @@ button.secondary {
   border-color: var(--field-border);
 }
 
-button.secondary:hover:not(:disabled) {
-  background: var(--plane);
-  border-color: var(--field-border);
-}
-
 button.danger {
   color: var(--error);
   background: transparent;
   border-color: var(--error);
 }
 
-button.danger:hover:not(:disabled) {
-  color: var(--bg);
-  background: var(--error);
-  border-color: var(--error);
-}
-
 button.link {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   min-height: 24px;
   padding: 0;
   font-weight: 500;
@@ -220,9 +243,28 @@ button.link {
   text-underline-offset: 3px;
 }
 
-button.link:hover:not(:disabled) {
-  background: none;
-  color: var(--muted);
+/* Touch screens keep :hover after a tap, which would leave a tapped button grey */
+@media (hover: hover) {
+  button:hover:not([aria-disabled="true"]) {
+    background: var(--muted);
+    border-color: var(--muted);
+  }
+
+  button.secondary:hover:not([aria-disabled="true"]) {
+    background: var(--plane);
+    border-color: var(--field-border);
+  }
+
+  button.danger:hover:not([aria-disabled="true"]) {
+    color: var(--bg);
+    background: var(--error);
+    border-color: var(--error);
+  }
+
+  button.link:hover:not([aria-disabled="true"]) {
+    background: none;
+    color: var(--muted);
+  }
 }
 
 .tag {
@@ -245,4 +287,5 @@ button.link:hover:not(:disabled) {
   font-size: 14px;
   font-weight: 500;
   color: var(--error);
+  overflow-wrap: anywhere;
 }

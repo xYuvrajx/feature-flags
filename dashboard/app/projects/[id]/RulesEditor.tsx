@@ -1,120 +1,201 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { Environment, Flag, Rule } from "@/lib/types";
 import styles from "./RulesEditor.module.css";
 
 const EXAMPLE = `[
-  {"users": ["42", "99"]},
-  {"attribute": "country", "operator": "IN", "values": ["IN"], "percent": 20}
+  { "users": [ "42", "99" ] },
+  { "attribute": "country", "operator": "IN", "values": [ "IN" ], "percent": 20 }
 ]`;
 
 type Props = {
   projectId: string;
   flag: Flag;
   environment: Environment;
-  onSaved: (flag: Flag) => void;
+  onEdit: () => void;
+  onSaving: (saving: boolean) => void;
+  onSaved: (rules: Rule[]) => void;
   onClose: () => void;
 };
 
-export default function RulesEditor({ projectId, flag, environment, onSaved, onClose }: Props) {
+export default function RulesEditor({ projectId, flag, environment, onEdit, onSaving, onSaved, onClose }: Props) {
   const [text, setText] = useState(toText(flag.rules[environment]));
   const [errors, setErrors] = useState<string[]>([]);
+  const [invalid, setInvalid] = useState(false);
   const [saving, setSaving] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const id = useId();
+
+  useEffect(() => {
+    form.current?.scrollIntoView({ block: "nearest" });
+    editor.current?.focus({ preventScroll: true });
+  }, []);
+
+  function edit(value: string) {
+    setText(value);
+    onEdit();
+  }
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
     setErrors([]);
+    setInvalid(false);
 
     let rules: unknown;
     try {
       rules = text.trim() === "" ? [] : JSON.parse(text);
     } catch {
-      setErrors(["That isn't valid JSON. Check the quotes, commas and brackets."]);
+      showInvalid("That isn't valid JSON. Check the quotes, commas and brackets.");
       return;
     }
     if (!Array.isArray(rules)) {
-      setErrors(["Rules must be a list: [ {…}, {…} ]"]);
+      showInvalid("Rules must be a list: [ {…}, {…} ]");
+      return;
+    }
+    // The server refuses these too, but can only say it couldn't read the rules
+    const fraction = rules.findIndex((rule) => typeof rule?.percent === "number" && !Number.isInteger(rule.percent));
+    if (fraction >= 0) {
+      showInvalid(`Rule ${fraction + 1} percent: use a whole number from 0 to 100`);
       return;
     }
 
     setSaving(true);
+    onSaving(true);
     try {
       const updated = await api<Flag>(`/projects/${projectId}/flags/${flag.id}/environments/${environment}/rules`, {
         method: "PUT",
         body: { rules },
       });
-      onSaved(updated);
+      onSaved(updated.rules[environment]);
+      onClose();
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
       setErrors(toMessages(e));
+      // Only a 400 is about the rules themselves; a network or server failure isn't
+      setInvalid(e.status === 400);
     } finally {
       setSaving(false);
+      onSaving(false);
     }
   }
 
-  return (
-    <form className={styles.panel} onSubmit={handleSave}>
-      <h3 className={styles.title}>
-        Rules for <span className="mono">{flag.key}</span> in {environment}
-      </h3>
+  function showInvalid(message: string) {
+    setErrors([message]);
+    setInvalid(true);
+  }
 
-      <ul className={styles.help}>
-        <li>Checked top to bottom; the first rule that matches decides. No rules means everyone, while the switch is on.</li>
+  const off = !flag.enabled[environment];
+  const errorIds = errors.map((_, i) => `${id}-error-${i}`);
+  const describedBy = [...errorIds, ...(off ? [`${id}-off`] : []), `${id}-help`].join(" ");
+
+  return (
+    <form ref={form} className={styles.panel} onSubmit={handleSave}>
+      <h2 className={styles.title}>
+        Rules for <code>{flag.key}</code> in {environment}
+      </h2>
+      {off && (
+        <p id={`${id}-off`} className={styles.off}>
+          {environment} is switched off, so nobody gets this flag there yet. Rules only count once it&apos;s on.
+        </p>
+      )}
+
+      <ul id={`${id}-help`} className={styles.help}>
         <li>
-          A rule can use <code>users</code>, <code>attribute</code> + <code>operator</code> (<code>IN</code> or <code>NOT_IN</code>) +{" "}
-          <code>values</code>, and <code>percent</code> (0–100). Everything in one rule must match.
+          While the switch is on, rules are checked top to bottom and the first one that matches the user decides. If none
+          matches, the flag is off; with no rules at all, it&apos;s on for everyone.
+        </li>
+        <li>
+          A rule matches when everything it sets matches: <code>users</code> (the user ids your app passes) and{" "}
+          <code>attribute</code> + <code>operator</code> (<code>IN</code> or <code>NOT_IN</code>) + <code>values</code>, compared
+          exactly, capitals included. A user without that attribute never matches, even with <code>NOT_IN</code>.
+        </li>
+        <li>
+          <code>percent</code> (a whole number, 0–100) then turns the flag on for only that share of the matched users, picked by
+          user id, separately for each flag.
         </li>
       </ul>
 
       <textarea
+        ref={editor}
         className={styles.editor}
         aria-label={`Rules for ${flag.key} in ${environment}`}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={EXAMPLE}
+        onChange={(e) => edit(e.target.value)}
+        placeholder="No rules. Insert example shows the format."
         spellCheck={false}
-        wrap="off"
+        readOnly={saving}
         rows={7}
       />
 
-      {errors.map((message) => (
-        <p key={message} className="error">
+      {errors.map((message, i) => (
+        <p key={message} id={errorIds[i]} className="error" role="alert">
           {message}
         </p>
       ))}
 
       <div className={styles.actions}>
-        <button type="submit" disabled={saving}>
+        <button type="submit" aria-disabled={saving}>
           Save rules
         </button>
-        <button type="button" className="link" onClick={() => setText(EXAMPLE)}>
-          Insert example
-        </button>
-        <button type="button" className="link" onClick={onClose}>
+        <button
+          type="button"
+          className="link"
+          aria-disabled={saving}
+          onClick={() => {
+            if (!saving) onClose();
+          }}
+        >
           Cancel
         </button>
+        {text.trim() === "" && (
+          <button
+            type="button"
+            className="link"
+            aria-disabled={saving}
+            onClick={() => {
+              if (saving) return;
+              edit(EXAMPLE);
+              editor.current?.focus({ preventScroll: true });
+            }}
+          >
+            Insert example
+          </button>
+        )}
       </div>
     </form>
   );
 }
 
-// One rule per line reads better than JSON.stringify's fully expanded output
+// One rule per line, spaced like the example, reads better than JSON.stringify's fully expanded output
 function toText(rules: Rule[]) {
   if (rules.length === 0) return "";
 
-  const lines = rules.map((rule) => "  " + JSON.stringify(rule));
+  const lines = rules.map((rule) => "  " + JSON.stringify(rule, null, 1).replace(/\n\s*/g, " "));
   return "[\n" + lines.join(",\n") + "\n]";
 }
 
 function toMessages(error: ApiError) {
-  const fieldMessages = Object.entries(error.fieldErrors).map(([field, message]) => `${field}: ${message}`);
-  if (fieldMessages.length > 0) return fieldMessages;
+  // Several blank entries in one list come back as several identical lines
+  const fieldMessages = Object.entries(error.fieldErrors).map(([field, message]) => `${fieldName(field)}: ${message}`);
+  if (fieldMessages.length > 0) return [...new Set(fieldMessages)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   // Spring's message for JSON it can't map, e.g. "user" instead of "users" or "in" instead of "IN"
   if (error.message === "Failed to read request") {
     return ["The server couldn't read these rules. Check the field names (users, attribute, operator, values, percent), that lists use [ ], and that operator is IN or NOT_IN."];
   }
   return [error.message];
+}
+
+// "rules[2].users[0]" → "Rule 3 users"
+function fieldName(field: string) {
+  return field
+    .replace(/^rules\[(\d+)\]\.?/, (_, index) => `Rule ${Number(index) + 1} `)
+    .replace(/\[\d+\]$/, "")
+    .trim();
 }

@@ -5,7 +5,7 @@ import "./globals.css";
 const sans = Hanken_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "Feature flags",
+  title: { default: "Feature flags", template: "%s · Feature flags" },
   description: "Switch features on and off per environment",
 };
 

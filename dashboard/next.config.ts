@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-const flagServerUrl = process.env.FLAG_SERVER_URL ?? "http://localhost:8080";
+// A trailing slash would make //api/... URLs, which the server rejects
+const flagServerUrl = (process.env.FLAG_SERVER_URL ?? "http://localhost:8080").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
   async rewrites() {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { api, ApiError, saveToken } from "@/lib/api";
+import { api, ApiError, hasToken, saveToken } from "@/lib/api";
+import { ignoreHeldEnter } from "@/lib/keyboard";
 import styles from "./page.module.css";
 
 type Mode = "login" | "register";
@@ -18,33 +19,49 @@ export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const isLogin = mode === "login";
 
+  useEffect(() => {
+    if (hasToken()) {
+      router.replace("/projects");
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("unsaved")) setNotice("Your session ended before your last change was saved. Log in and make it again.");
+    else if (params.has("expired")) setNotice("Your session has ended. Please log in again.");
+  }, [router]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
+    setNotice("");
     setError("");
     setFieldErrors({});
 
+    // On success busy stays on until /projects replaces this page, so a second click can't send it again
     try {
       const response = await api<{ token: string }>(`/auth/${mode}`, { method: "POST", body: { email, password } });
       saveToken(response.token);
-      router.push("/projects");
+      router.replace("/projects");
     } catch (e) {
-      if (!(e instanceof ApiError)) throw e;
-      const hasFieldErrors = Object.keys(e.fieldErrors).length > 0;
-      setFieldErrors(e.fieldErrors);
-      setError(hasFieldErrors ? "" : e.message);
-    } finally {
       setBusy(false);
+      if (!(e instanceof ApiError)) throw e;
+      const fields = e.status === 409 ? { email: e.message } : e.fieldErrors;
+      setFieldErrors(fields);
+      setError(Object.keys(fields).length > 0 ? "" : e.message);
     }
   }
 
-  function switchMode() {
+  // The second click of a double-click would switch straight back
+  function switchMode(event: MouseEvent) {
+    if (busy || event.detail > 1) return;
     setMode(isLogin ? "register" : "login");
+    setNotice("");
     setError("");
     setFieldErrors({});
   }
@@ -82,18 +99,39 @@ export default function LoginPage() {
       </section>
 
       <section className={styles.formSide}>
-        <form className={`stack ${styles.form}`} onSubmit={handleSubmit}>
+        <form className={`stack ${styles.form}`} onSubmit={handleSubmit} onKeyDown={ignoreHeldEnter}>
           <div>
             <h2>{isLogin ? "Log in" : "Create an account"}</h2>
             <p className={styles.hint}>
               {isLogin ? "Manage your projects, flags and API keys." : "One account can own as many projects as you need."}
             </p>
+            {/* Up here, not under the button: switching to sign-up grows the form, which would move Create account under the pointer */}
+            <button type="button" className="link" aria-disabled={busy} onClick={switchMode}>
+              {isLogin ? "No account yet? Sign up" : "Already have an account? Log in"}
+            </button>
+            {notice && (
+              <p className={styles.notice} role="status">
+                {notice}
+              </p>
+            )}
           </div>
 
           <label>
             Email
-            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
-            {fieldErrors.email && <span className="error">{fieldErrors.email}</span>}
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoFocus
+              aria-invalid={!!fieldErrors.email}
+            />
+            {fieldErrors.email && (
+              <span className="error" role="alert">
+                {fieldErrors.email}
+              </span>
+            )}
           </label>
 
           <label>
@@ -103,19 +141,26 @@ export default function LoginPage() {
               autoComplete={isLogin ? "current-password" : "new-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
               required
+              aria-invalid={!!fieldErrors.password}
             />
-            {fieldErrors.password && <span className="error">{fieldErrors.password}</span>}
+            {fieldErrors.password && (
+              <span className="error" role="alert">
+                {fieldErrors.password}
+              </span>
+            )}
+            {!isLogin && !fieldErrors.password && <span className={styles.fieldHint}>8 to 72 characters</span>}
           </label>
 
-          {error && <p className="error">{error}</p>}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
 
-          <button type="submit" disabled={busy}>
+          <button type="submit" aria-disabled={busy}>
             {isLogin ? "Log in" : "Create account"}
-          </button>
-
-          <button type="button" className="link" onClick={switchMode}>
-            {isLogin ? "No account yet? Sign up" : "Already have an account? Log in"}
           </button>
         </form>
       </section>

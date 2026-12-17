@@ -1,10 +1,3 @@
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  color: inherit;
-}
-
 .intro {
   max-width: 36em;
   margin: 10px 0 28px;
@@ -27,8 +20,15 @@
   flex: 1;
 }
 
+.formHint {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 .muted {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .table {
@@ -43,10 +43,15 @@
   gap: 16px;
 }
 
+/* Stays in view while a long list scrolls, so DEV and PROD keep their labels */
 .head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: 10px 4px;
   font-size: 14px;
   font-weight: 600;
+  background: var(--bg);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -54,6 +59,10 @@
   align-items: start;
   padding: 16px 4px;
   border-bottom: 1px solid var(--rule);
+}
+
+.row :global(.error) {
+  margin-top: 6px;
 }
 
 .key {
@@ -74,8 +83,8 @@
 }
 
 .envCell {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 4px 10px;
 }
@@ -113,14 +122,16 @@
   transform: translateX(20px);
 }
 
-.switch:hover:not(:disabled) {
-  background: var(--plane);
-  border-color: var(--ink);
-}
+@media (hover: hover) {
+  .switch:hover:not([aria-disabled="true"]) {
+    background: var(--plane);
+    border-color: var(--ink);
+  }
 
-.switch[aria-checked="true"]:hover:not(:disabled) {
-  background: var(--green);
-  border-color: var(--ink);
+  .switch[aria-checked="true"]:hover:not([aria-disabled="true"]) {
+    background: var(--green);
+    border-color: var(--ink);
+  }
 }
 
 .stateOn,
@@ -138,9 +149,34 @@
 }
 
 .rulesButton {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
+  justify-self: start;
   font-size: 14px;
   text-align: left;
+}
+
+/* Cells with rules stand out; "Add rules" stays quiet */
+.rulesButton.noRules {
+  color: var(--muted);
+}
+
+.rulesButton[aria-expanded="true"] {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .rulesButton.noRules:hover:not([aria-disabled="true"]) {
+    color: var(--ink);
+  }
+}
+
+/* A finger needs more room between the switch and the rules link under it */
+@media (pointer: coarse) {
+  .envCell {
+    row-gap: 12px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -161,6 +197,10 @@
 }
 
 @media (max-width: 480px) {
+  .table {
+    border-top: 1px solid var(--rule);
+  }
+
   .head {
     display: none;
   }
@@ -176,7 +216,7 @@
 
   .envName {
     display: block;
-    flex-basis: 100%;
+    grid-column: 1 / -1;
     font-size: 14px;
     font-weight: 600;
   }

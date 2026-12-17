@@ -1,4 +1,6 @@
-const TOKEN_KEY = "token";
+export const TOKEN_KEY = "token";
+
+const UNREACHABLE = "Can't reach the server. Check your connection and try again.";
 
 export class ApiError extends Error {
   status: number;
@@ -11,13 +13,19 @@ export class ApiError extends Error {
   }
 }
 
+export function hasToken() {
+  return localStorage.getItem(TOKEN_KEY) !== null;
+}
+
 export function saveToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token);
 }
 
-export function logout() {
+// replace() keeps the logged-in page out of history, so Back doesn't bounce off the login page.
+// The reason tells the login page what to say: the session ended, maybe in the middle of a change.
+export function logout(reason?: "expired" | "unsaved") {
   localStorage.removeItem(TOKEN_KEY);
-  window.location.href = "/login";
+  window.location.replace(reason ? `/login?${reason}` : "/login");
 }
 
 type Options = {
@@ -28,30 +36,41 @@ type Options = {
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   // Login and sign-up answer 401 for a wrong password; that must show as an error, not log you out
   const isAuthCall = path.startsWith("/auth/");
+  const method = options.method ?? "GET";
 
   const headers: Record<string, string> = {};
   const token = localStorage.getItem(TOKEN_KEY);
   if (token && !isAuthCall) headers["Authorization"] = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
-  const response = await fetch(`/api${path}`, {
-    method: options.method ?? "GET",
-    headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+  } catch {
+    throw new ApiError(0, UNREACHABLE);
+  }
 
   if (response.status === 401 && !isAuthCall) {
-    logout();
-    throw new ApiError(401, "Please log in again");
+    logout(method === "GET" ? "expired" : "unsaved");
+    // The browser is already leaving for the login page; an error here would only flash on this one
+    return new Promise<T>(() => {});
   }
 
   const isJson = response.headers.get("Content-Type")?.includes("json");
-  const data = isJson ? await response.json() : null;
+  const data = isJson ? await response.json().catch(() => null) : null;
 
   if (!response.ok) {
-    const message = data?.detail ?? `Request failed (HTTP ${response.status})`;
+    // A plain-text 5xx comes from the dashboard's proxy when flag-server is down
+    const proxyFailed = !isJson && response.status >= 500;
+    const message = proxyFailed ? UNREACHABLE : (data?.detail ?? `Request failed (HTTP ${response.status})`);
     throw new ApiError(response.status, message, data?.errors);
   }
+  // Every answer but a revoke's empty 204 is JSON; anything else didn't come from flag-server
+  if (data === null && response.status !== 204) throw new ApiError(0, UNREACHABLE);
 
   return data as T;
 }
