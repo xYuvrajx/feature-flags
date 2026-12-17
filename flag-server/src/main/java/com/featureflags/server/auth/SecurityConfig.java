@@ -3,10 +3,12 @@ package com.featureflags.server.auth;
 import com.featureflags.server.apikey.ApiKeyFilter;
 import com.featureflags.server.apikey.ApiKeyService;
 import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -18,9 +20,11 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -31,27 +35,39 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    SecurityFilterChain sdkFilterChain(HttpSecurity http, ApiKeyService apiKeyService) throws Exception {
+    SecurityFilterChain sdkFilterChain(HttpSecurity http, ApiKeyService apiKeyService, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         http.securityMatcher("/sdk/**");
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         // A stream ends with an internal ASYNC dispatch of the already-checked request; ApiKeyFilter doesn't run on it
         http.authorizeHttpRequests(rules -> rules.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll().anyRequest().authenticated());
         http.addFilterBefore(new ApiKeyFilter(apiKeyService), AnonymousAuthenticationFilter.class);
-        http.exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+        http.exceptionHandling(errors -> errors.authenticationEntryPoint(unauthorized(exceptionResolver, "Missing, invalid or revoked API key")));
         return http.build();
     }
 
     // Everything outside /sdk/**: the dashboard API, logged in with a JWT
     @Bean
     @Order(2)
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         // The client sends a bearer token in the Authorization header on each protected request.
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.authorizeHttpRequests(rules -> rules.requestMatchers("/api/auth/**").permitAll().anyRequest().authenticated());
-        http.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));
+        http.oauth2ResourceServer(server -> {
+            server.jwt(Customizer.withDefaults());
+            server.authenticationEntryPoint(unauthorized(exceptionResolver, "Missing, invalid or expired login token"));
+        });
         return http.build();
+    }
+
+    // Spring Security sends its 401 before any controller runs, with an empty body.
+    // Passing it to GlobalExceptionHandler gives it the same problem JSON as every other error.
+    private static AuthenticationEntryPoint unauthorized(HandlerExceptionResolver exceptionResolver, String detail) {
+        return (request, response, ex) -> {
+            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+            exceptionResolver.resolveException(request, response, null, new ResponseStatusException(HttpStatus.UNAUTHORIZED, detail));
+        };
     }
 
     // One secret both signs tokens (encoder) and checks them (decoder): HMAC-SHA256

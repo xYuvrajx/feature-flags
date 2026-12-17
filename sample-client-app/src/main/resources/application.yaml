@@ -11,3 +11,4 @@ server:
 
 flags:
   api-key: ${FLAGS_API_KEY:}
+  server-url: ${FLAG_SERVER_URL:}

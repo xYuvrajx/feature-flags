@@ -25,14 +25,14 @@ import java.util.stream.Stream;
 public class FlagClient implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(FlagClient.class);
-    private static final String SERVER_URL = System.getenv().getOrDefault("FLAG_SERVER_URL", "http://localhost:8080");
-    private static final URI FLAGS_URI = URI.create(SERVER_URL + "/sdk/v1/flags");
-    private static final URI STREAM_URI = URI.create(SERVER_URL + "/sdk/v1/stream");
+    private static final String DEFAULT_SERVER_URL = System.getenv().getOrDefault("FLAG_SERVER_URL", "https://feature-flags-server-bnsj.onrender.com");
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(30);
     private static final Duration RECONNECT_DELAY = Duration.ofSeconds(5);
     private static final Duration MAX_SILENCE = Duration.ofSeconds(60);
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
 
+    private final URI flagsUri;
+    private final URI streamUri;
     private final String apiKey;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
     private final JsonMapper jsonMapper = new JsonMapper();
@@ -44,16 +44,26 @@ public class FlagClient implements AutoCloseable {
     private final Thread streamThread = new Thread(this::listen, "flag-client-stream");
 
     private volatile Map<String, Flag> flagsByKey = Map.of();
+    private long flagsAskedAt = Long.MIN_VALUE;
     private volatile long lastLineAt;
     private volatile boolean closed;
 
     public FlagClient(String apiKey) {
+        this(DEFAULT_SERVER_URL, apiKey);
+    }
+
+    public FlagClient(String serverUrl, String apiKey) {
+        // "http://host/" would give "http://host//sdk/v1/flags", which the server doesn't see as /sdk/**
+        String baseUrl = serverUrl.replaceAll("/+$", "");
+        this.flagsUri = URI.create(baseUrl + "/sdk/v1/flags");
+        this.streamUri = URI.create(baseUrl + "/sdk/v1/stream");
         this.apiKey = apiKey;
         streamThread.setDaemon(true);
     }
 
     public void start() {
         refresh();
+        if (closed) return;
 
         long delay = POLL_INTERVAL.toMillis();
         poller.scheduleWithFixedDelay(this::refresh, delay, delay, TimeUnit.MILLISECONDS);
@@ -75,13 +85,19 @@ public class FlagClient implements AutoCloseable {
     }
 
     private void refresh() {
+        long askedAt = System.nanoTime();
         Optional<List<Flag>> fetched = fetch();
         if (fetched.isEmpty()) return;
 
-        replaceFlags(fetched.get());
+        replaceFlags(fetched.get(), askedAt);
     }
 
-    private void replaceFlags(List<Flag> flags) {
+    // The poll and the stream both bring the whole list. A poll answer can arrive after a newer
+    // stream event, so a list asked for before the one we have is dropped instead of undoing that change.
+    private synchronized void replaceFlags(List<Flag> flags, long askedAt) {
+        if (askedAt < flagsAskedAt) return;
+        flagsAskedAt = askedAt;
+
         Map<String, Flag> byKey = new HashMap<>();
         for (Flag flag : flags) {
             byKey.put(flag.key(), flag);
@@ -90,13 +106,17 @@ public class FlagClient implements AutoCloseable {
     }
 
     private Optional<List<Flag>> fetch() {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(FLAGS_URI);
+        HttpRequest.Builder builder = HttpRequest.newBuilder(flagsUri);
         builder.header("Authorization", "Bearer " + apiKey);
         builder.timeout(TIMEOUT);
         HttpRequest request = builder.build();
 
         try {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 401) {
+                stopForRefusedKey();
+                return Optional.empty();
+            }
             if (response.statusCode() != 200) {
                 log.warn("Could not load flags: HTTP {}", response.statusCode());
                 return Optional.empty();
@@ -138,7 +158,7 @@ public class FlagClient implements AutoCloseable {
     }
 
     private void readStream() {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(STREAM_URI);
+        HttpRequest.Builder builder = HttpRequest.newBuilder(streamUri);
         builder.header("Authorization", "Bearer " + apiKey);
         HttpRequest request = builder.build();
         lastLineAt = System.nanoTime();
@@ -146,6 +166,10 @@ public class FlagClient implements AutoCloseable {
         try {
             HttpResponse<Stream<String>> response = http.send(request, HttpResponse.BodyHandlers.ofLines());
             try (Stream<String> lines = response.body()) {
+                if (response.statusCode() == 401) {
+                    stopForRefusedKey();
+                    return;
+                }
                 if (response.statusCode() != 200) {
                     log.warn("Could not open the flag stream: HTTP {}", response.statusCode());
                     return;
@@ -167,6 +191,14 @@ public class FlagClient implements AutoCloseable {
         if (!line.startsWith("data:")) return;
 
         List<Flag> flags = jsonMapper.readValue(line.substring("data:".length()), new TypeReference<List<Flag>>() {});
-        replaceFlags(flags);
+        replaceFlags(flags, lastLineAt);
+    }
+
+    // A wrong or revoked key stays refused, so asking again every few seconds would only fill the log
+    private synchronized void stopForRefusedKey() {
+        if (closed) return;
+
+        log.error("The flag server refused the API key (HTTP 401). Flags keep their last values until the app restarts with a valid key");
+        close();
     }
 }
