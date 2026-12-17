@@ -16,6 +16,7 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true   # a typo like "user" instead of "users" is a 400, not silently dropped
+      accept-float-as-int: false         # a percent of 0.5 is a 400, not quietly rounded down to 0
   threads:
     virtual:
       enabled: true                 # requests, @Scheduled pings and SSE sends run on cheap virtual threads

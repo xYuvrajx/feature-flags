@@ -10,8 +10,8 @@ public final class AuthDto {
 
     // Shared by registration and login
     public record AuthRequest(
-            @NotBlank @Email String email,
-            @NotBlank @Size(min = 8, max = 72) String password
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Size(min = 8, max = 72, message = "must be 8 to 72 characters") String password
     ) {
     }
 

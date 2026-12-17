@@ -1,0 +1,9 @@
+.git
+.idea
+**/.env*
+**/target
+**/src/test
+dashboard
+flag-client
+sample-client-app
+**/.DS_Store

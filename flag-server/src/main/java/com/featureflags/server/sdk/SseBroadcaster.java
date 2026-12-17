@@ -37,8 +37,11 @@ public class SseBroadcaster {
         connections.computeIfAbsent(topic, key -> ConcurrentHashMap.newKeySet()).add(connection);
         connection.emitter().onCompletion(() -> remove(connection));
 
-        List<SdkFlagResponse> flags = snapshotService.load(topic.projectId(), topic.environment());
-        send(connection, SseEmitter.event().name("flags").data(flags));
+        // A change pushed between this load and this send waits for the lock, so it can't arrive before the older list
+        synchronized (connection) {
+            List<SdkFlagResponse> flags = snapshotService.load(topic.projectId(), topic.environment());
+            send(connection, SseEmitter.event().name("flags").data(flags));
+        }
         return connection.emitter();
     }
 
@@ -85,10 +88,12 @@ public class SseBroadcaster {
     }
 
     private void send(Connection connection, SseEventBuilder event) {
-        try {
-            connection.emitter().send(event);
-        } catch (IOException | IllegalStateException ex) {
-            remove(connection);
+        synchronized (connection) {
+            try {
+                connection.emitter().send(event);
+            } catch (IOException | IllegalStateException ex) {
+                remove(connection);
+            }
         }
     }
 

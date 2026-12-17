@@ -18,7 +18,11 @@ public final class ApiKeyDto {
 
             @NotNull
             Environment environment
-    ) { }
+    ) {
+        public CreateApiKeyRequest {
+            if (name != null) name = name.strip();
+        }
+    }
 
     public record CreatedApiKeyResponse(Long id, String name, Environment environment, String key) { }
 

@@ -62,7 +62,9 @@ public class FlagController {
     @PutMapping("/{flagId}/environments/{environment}/rules")
     ResponseEntity<FlagResponse> setRules(@AuthenticationPrincipal Jwt jwt, @PathVariable Long projectId, @PathVariable Long flagId,
                                           @PathVariable Environment environment, @Valid @RequestBody UpdateFlagRulesRequest request) {
-        request.rules().forEach(this::checkRule);
+        for (int i = 0; i < request.rules().size(); i++) {
+            checkRule(i + 1, request.rules().get(i));
+        }
 
         Long ownerId = Long.valueOf(jwt.getSubject());
         Flag flag = flagService.setRules(ownerId, projectId, flagId, environment, request.rules());
@@ -70,13 +72,13 @@ public class FlagController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-    private void checkRule(Rule rule) {
+    private void checkRule(int number, Rule rule) {
         boolean anyConditionSet = rule.users() != null || rule.attribute() != null || rule.percent() != null;
-        if (!anyConditionSet) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each rule needs users, an attribute or a percent");
+        if (!anyConditionSet) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rule " + number + " needs users, an attribute or a percent");
 
         boolean noneSet = rule.attribute() == null && rule.operator() == null && rule.values() == null;
         boolean allSet = rule.attribute() != null && rule.operator() != null && rule.values() != null;
-        if (!noneSet && !allSet) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A rule's attribute, operator and values must be set together");
+        if (!noneSet && !allSet) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rule " + number + ": attribute, operator and values must be set together");
     }
 
     private FlagResponse toResponse(Flag flag) {

@@ -11,10 +11,10 @@ import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Rule(
-        @Size(min = 1) List<@NotBlank String> users,
+        @Size(min = 1, message = "needs at least one entry") List<@NotBlank String> users,
         @Pattern(regexp = "\\S+", message = "must not be blank or contain spaces") String attribute,
         Operator operator,
-        @Size(min = 1) List<@NotBlank String> values,
+        @Size(min = 1, message = "needs at least one entry") List<@NotBlank String> values,
         @Min(0) @Max(100) Integer percent
 ) {
 
