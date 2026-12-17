@@ -2,6 +2,8 @@
 
 Turn features on or off in a running Java app without redeploying. Each flag has separate DEV and PROD settings. You can target users by ID, attribute or percentage.
 
+![Switching new-checkout off and on in the dashboard: the sample app's answer changes from "new" to "old" and back within a second](docs/demo.gif)
+
 ## Try your first flag
 
 1. Sign up in the [dashboard](https://featureflags-dashboard.vercel.app) and create a project. The first request may take about a minute if the server is asleep.
