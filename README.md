@@ -2,7 +2,7 @@
 
 Turn features on or off in a running Java app without redeploying. Each flag has separate DEV and PROD settings. You can target users by ID, attribute or percentage.
 
-![Switching new-checkout off and on in the dashboard: the sample app's answer changes from "new" to "old" and back within a second](docs/demo.gif)
+![Switching new-checkout off and back on in the dashboard: a running Java app using flag-client changes from the new checkout to the old one and back within a second, without a restart](docs/demo.gif)
 
 ## Try your first flag
 
