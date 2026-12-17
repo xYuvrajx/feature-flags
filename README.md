@@ -1,56 +1,82 @@
 # feature-flags
 
-## Local development
+Turn features on or off in a running Java app without redeploying. Each flag has separate DEV and PROD settings. You can target users by ID, attribute or percentage.
 
-Run PostgreSQL in Docker and the applications locally. Use Java 25, Node.js 24 with npm, and Docker Compose. Run the commands from the repository root.
+## Try your first flag
 
-### 1. Start PostgreSQL
+1. Sign up in the [dashboard](https://featureflags-dashboard.vercel.app) and create a project. The first request may take about a minute if the server is asleep.
+2. Create a flag named `new-checkout`. Leave it off and keep the rules empty.
+3. Create a **DEV** API key in the same project. Copy it when it appears and set it as the `FLAGS_API_KEY` environment variable in your app. The dashboard only shows the key once.
 
-For a fresh checkout, copy `.env.example` to `.env` and fill in the database settings and `JWT_SECRET`. Use `localhost` for `POSTGRES_HOST` and a random JWT secret of at least 32 bytes. Keep an existing `.env` if you already have one.
+## Add the Java client
 
-```sh
-docker compose up -d
+Use Java 21 or newer. Add this dependency to your `pom.xml`.
+
+```xml
+<dependency>
+    <groupId>io.github.xyuvrajx</groupId>
+    <artifactId>flag-client</artifactId>
+    <version>0.1.0</version>
+</dependency>
 ```
 
-The database persists in `feature-flags-dev-postgres-data`. Stop it with `docker compose down`.
+### Spring Boot
 
-### 2. Start the flag server
+Add this to `application.yaml`. Spring Boot starts the client and closes it when your app stops.
 
-Run `FlagServerApplication` in IntelliJ or use the Maven wrapper in a separate terminal.
-
-```sh
-./mvnw -pl flag-server spring-boot:run
+```yaml
+flags:
+  api-key: ${FLAGS_API_KEY}
 ```
 
-Spring Boot DevTools restarts the server when compiled classes change. Enable automatic builds in IntelliJ or use Build Project after editing Java. For a terminal workflow, run `./mvnw -pl flag-server compile` in another terminal after edits.
+Inject `FlagClient` into your service and check the flag for the current user.
 
-### 3. Start the dashboard
-
-```sh
-npm --prefix dashboard ci
-npm --prefix dashboard run dev
+```java
+FlagContext context = new FlagContext(userId, Map.of("country", country));
+boolean newCheckout = flagClient.isEnabled("new-checkout", context);
 ```
 
-Install dependencies once and repeat the install when the lockfile changes. Next.js refreshes the dashboard as you edit. Open [the login page](http://localhost:3000/login). The dashboard forwards API requests to the flag server on port 8080.
+See the [sample checkout service](sample-client-app/src/main/java/com/featureflags/sample/CheckoutService.java) for the full example.
 
-### 4. Optional sample app
+### Plain Java
 
-Create a project, a flag named `new-checkout`, and a DEV API key in the dashboard. Save the key as `FLAGS_API_KEY` in the root `.env`. Run `SampleClientApplication` in IntelliJ and open [sample checkout](http://localhost:8081/api/checkout?userId=42&country=IN). Switch the flag on in DEV and reload checkout to see the change.
+```java
+import com.featureflags.client.FlagClient;
+import com.featureflags.client.FlagContext;
+import java.util.Map;
 
-## Deployment
-
-| Part | Runs on | Deploys when |
-|---|---|---|
-| [Dashboard](https://featureflags-dashboard.vercel.app) | Vercel | `dashboard/` changes on `main` |
-| [Flag server](https://feature-flags-server-bnsj.onrender.com) | Render, with Neon Postgres | `flag-server/`, `Dockerfile`, `pom.xml` or `.mvn/` changes on `main` |
-| `io.github.xyuvrajx:flag-client` | Maven Central | `flag-client/pom.xml` has a version Central doesn't have yet |
-
-The root Dockerfile builds only the flag server. Run the sample app locally for development.
-
-```sh
-docker build -t feature-flags-server .
+public class Example {
+    public static void main(String[] args) {
+        try (FlagClient client = new FlagClient(System.getenv("FLAGS_API_KEY"))) {
+            client.start();
+            var context = new FlagContext("42", Map.of("country", "IN"));
+            System.out.println(client.isEnabled("new-checkout", context));
+        }
+    }
+}
 ```
 
-Supply `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `JWT_SECRET` to the flag server at runtime. Use a database address reachable from the container.
+The first check should return `false`. Turn on **DEV** in the dashboard and check again. You should get `true`. PROD stays off.
 
-For Vercel, select `dashboard/` as the project root and set `FLAG_SERVER_URL` to the deployed server's HTTPS origin before building.
+In a running app, reuse one client. It receives flag updates automatically and checks flags in memory.
+
+## Run locally
+
+You'll need Java 25, Node.js 24 with npm, and Docker Compose. Run these commands from the repository root.
+
+1. Copy `.env.example` to `.env` and fill in the database settings. Use `POSTGRES_HOST=localhost` and a random `JWT_SECRET` of at least 32 bytes.
+2. Start PostgreSQL and the server.
+
+   ```sh
+   docker compose up -d
+   ./mvnw -pl flag-server spring-boot:run
+   ```
+
+3. In another terminal, start the [local dashboard](http://localhost:3000/login).
+
+   ```sh
+   npm --prefix dashboard ci
+   npm --prefix dashboard run dev
+   ```
+
+To try the sample app, create `new-checkout` and a DEV key in the local dashboard. Set `FLAGS_API_KEY` to that key and `FLAG_SERVER_URL=http://localhost:8080` in `.env`. Run `SampleClientApplication` in IntelliJ. Open [sample checkout](http://localhost:8081/api/checkout?userId=42&country=IN), turn on DEV and refresh. The checkout changes from `old` to `new`.
