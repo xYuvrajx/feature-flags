@@ -8,3 +8,48 @@ Postgres runs from `compose.yaml`, so anyone gets the same database with `docker
 
 ## Maven multi-module
 One repo with one parent `pom.xml`. Each module (`flag-server`, later `flag-client` and `sample-client-app`) has its own small `pom.xml` and builds its own jar. `flag-client` has to be a separate plain jar so other apps can add it as a dependency.
+
+## Environments are a fixed list
+Every project has DEV and PROD. They hold no data of their own, so they're a text column with `CHECK (environment IN ('DEV', 'PROD'))`, not a table.
+
+## `flags` and `flag_configs` are separate
+What a flag is (its key and description) is the same in every environment. Whether it's on, and its rules, differ per environment. So `flag_configs` has one row per flag per environment, keyed by `flag_id` + `environment`.
+
+## Rules as JSONB
+Rules come in different shapes: a list of user IDs, an attribute check, a percentage. One JSONB column on `flag_configs` holds them all, so a new rule type needs no new table. A `CHECK` makes sure it's always an array.
+
+## Flags are checked in the app's memory
+`flagClient.isEnabled()` never calls the server. The client keeps every flag in memory, so a check costs nothing, and if the server goes down the app keeps the last flags it got. An unknown flag is off.
+
+## SSE, with polling as a safety net
+After every change the server pushes the full flag list over Server-Sent Events, so apps see it within a second. The client still polls every 30 seconds, and reconnects 5 seconds after the stream drops or goes silent for 60 seconds. SSE rather than WebSocket because data only flows one way, from the server to the app.
+
+## Push only after the commit
+The broadcast is a `@TransactionalEventListener`, so it runs after the transaction commits. An app never receives a change that was rolled back.
+
+## Two kinds of login
+People log in to the dashboard and get a JWT (HMAC-SHA256; passwords hashed with BCrypt). Apps send an API key. They're two Spring Security filter chains: `/sdk/**` only accepts API keys, everything else only accepts a JWT.
+
+## API keys stored as hashes
+A key is `ff_dev_` or `ff_prod_` plus 32 random bytes. The server shows it once and stores only its SHA-256 hash, so a database leak doesn't leak working keys, and each key can be revoked on its own. SHA-256 instead of BCrypt because the keys are already random and long, and every SDK request has to check one fast.
+
+## CRC32 buckets for percentages
+A user's bucket is `CRC32(flagKey + ":" + userId) % 100`. The same user always lands in the same bucket, so they don't flip between old and new, and each flag splits users differently.
+
+## One server, no Redis
+One instance pushes to every open stream itself. Running more copies would need Redis pub/sub so every copy hears each change; the broadcaster already has a single entry point for that.
+
+## One .env for Compose and Spring
+Every value that differs between machines lives in a git-ignored `.env` that both `compose.yaml` and Spring Boot read. Production sets the same names as real environment variables, so there's no separate production config.
+
+## Render, Neon and Vercel
+All free plans. Render and Neon both offer Singapore, the closest region to India, so the server and its database sit next to each other. The cost: both sleep when idle (Render after 15 minutes, Neon after 5), so the first request after a quiet spell can take up to a minute.
+
+## Deploys started by GitHub Actions
+Render's auto-deploy is off. A workflow that only runs when server files change (`flag-server/**`, `Dockerfile`, `pom.xml`, `.mvn/**`) calls Render's deploy hook, so a dashboard or README change never rebuilds the server.
+
+## flag-client released by bumping its version
+The release workflow publishes `flag-client` to Maven Central only when Central doesn't have that version yet. Releases are signed with GPG and can never be replaced, so each version number can only be used once.
+
+## flag-client built for Java 21
+It goes into other people's apps, and Java 21 lets most current Spring Boot apps use it; the server itself runs on Java 25. Spring Boot is an optional dependency, so plain Java apps can use the client too.
