@@ -30,8 +30,12 @@ The broadcast is a `@TransactionalEventListener`, so it runs after the transacti
 ## Two kinds of login
 People log in to the dashboard and get a JWT (HMAC-SHA256; passwords hashed with BCrypt). Apps send an API key. They're two Spring Security filter chains: `/sdk/**` only accepts API keys, everything else only accepts a JWT.
 
-## Login limits in memory
-After 5 wrong passwords for an email, that email can't log in until 15 minutes after the first one, and the whole server runs at most 8 BCrypt checks a second (each costs about 200 ms of CPU on the VM). Both answer 429 with `Retry-After`. The limit is per email, not per IP, because dashboard logins all reach the server from Vercel's machines. An unknown email still runs a BCrypt check, against a dummy hash, and counts toward its own limit, so neither the timing nor a 429 shows which emails have accounts. The cost: anyone can lock an email out for 15 minutes by guessing wrong 5 times. The counters live in memory, which is fine with one server; a restart clears them.
+## Rate limits in memory
+Every request first passes a filter that allows 20 a second per client IP (bursts of 40) and 100 a second for the whole server (bursts of 200), so one client can't use up the small VM. The IP is the one Caddy saw: Caddy writes `X-Forwarded-For` itself, so a client can't fake it.
+
+Logins get tighter limits. After 5 wrong passwords for an email, that email can't log in until 15 minutes after the first one, and the whole server runs at most 8 BCrypt checks a second (each costs about 200 ms of CPU on the VM). The login limit is per email, not per IP, because dashboard requests all reach the server from Vercel's machines. An unknown email still runs a BCrypt check, against a dummy hash, and counts toward its own limit, so neither the timing nor a 429 shows which emails have accounts. The cost: anyone can lock an email out for 15 minutes by guessing wrong 5 times.
+
+Over any limit the answer is 429 with `Retry-After`. The counters live in memory, which is fine with one server; a restart clears them.
 
 ## API keys stored as hashes
 A key is `ff_dev_` or `ff_prod_` plus 32 random bytes. The server shows it once and stores only its SHA-256 hash, so a database leak doesn't leak working keys, and each key can be revoked on its own. SHA-256 instead of BCrypt because the keys are already random and long, and every SDK request has to check one fast.
