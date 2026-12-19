@@ -1,6 +1,6 @@
 name: flag-server-native
 
-# Builds the Linux binary that runs on the Oracle VM; download it from the run's artifacts
+# Builds the Linux binary on every server change and deploys it to the Oracle VM
 on:
   push:
     branches: [main]
@@ -8,20 +8,41 @@ on:
       - flag-server/**
       - pom.xml
       - .mvn/**
+      - .github/workflows/flag-server-native.yml
   workflow_dispatch:
+
+# one deploy at a time; a newer push waits for the running one instead of cancelling it
+concurrency:
+  group: flag-server-native
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-24.04   # same glibc as the VM, or the binary won't start there
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: graalvm/setup-graalvm@v1
         with:
           java-version: '25'
           distribution: graalvm-community
           cache: maven
       - run: ./mvnw -B -pl flag-server -Pnative -DskipTests native:compile
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flag-server
           path: flag-server/target/flag-server
+          retention-days: 7
+
+      # The VM's install script reads the binary from stdin, restarts flag-server
+      # and rolls back to the previous binary if the new one doesn't answer
+      - name: Deploy to the VM
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/vm_key
+          chmod 600 ~/.ssh/vm_key
+          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          gzip -c flag-server/target/flag-server |
+            ssh -i ~/.ssh/vm_key -o BatchMode=yes ubuntu@92.4.94.120 'sudo /usr/local/sbin/flag-server-install'
