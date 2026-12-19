@@ -49,11 +49,11 @@ One instance pushes to every open stream itself. Running more copies would need 
 ## One .env for Compose and Spring
 Every value that differs between machines lives in a git-ignored `.env` that both `compose.yaml` and Spring Boot read. Production sets the same names as real environment variables, so there's no separate production config.
 
-## Render, Neon and Vercel
-All free plans. Render and Neon both offer Singapore, the closest region to India, so the server and its database sit next to each other. The cost: both sleep when idle (Render after 15 minutes, Neon after 5), so the first request after a quiet spell can take up to a minute.
+## Oracle VM and Vercel
+All free. The server runs as a GraalVM native binary on an Oracle Cloud Always Free VM in Mumbai (1 GB RAM), next to its Postgres, and uses about 70 MB. Caddy in front serves HTTPS on the bare IP with a 6-day Let's Encrypt IP certificate that it renews itself. Nothing sleeps, unlike the first setup on Render and Neon in Singapore, where the first request after a quiet spell took up to a minute; those are kept idle as a standby. The dashboard stays on Vercel and proxies `/api/*` to the VM.
 
 ## Deploys started by GitHub Actions
-Render's auto-deploy is off. A workflow that only runs when server files change (`flag-server/**`, `Dockerfile`, `pom.xml`, `.mvn/**`) calls Render's deploy hook, so a dashboard or README change never rebuilds the server.
+A workflow that only runs when server files change (`flag-server/**`, `pom.xml`, `.mvn/**`) builds the native binary on Ubuntu 24.04, the same glibc as the VM, and pipes it over SSH to an install script there. The script restarts flag-server and puts the previous binary back if the new one doesn't answer within 30 seconds. A dashboard or README change never rebuilds the server.
 
 ## flag-client released by bumping its version
 The release workflow publishes `flag-client` to Maven Central only when Central doesn't have that version yet. Releases are signed with GPG and can never be replaced, so each version number can only be used once.
