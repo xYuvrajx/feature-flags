@@ -9,7 +9,7 @@ Turn features on or off in a running Java app without redeploying. Each flag has
 
 ## Try your first flag
 
-1. Sign up in the [dashboard](https://featureflags-dashboard.vercel.app) and create a project. The first request may take about a minute if the server is asleep.
+1. Sign up in the [dashboard](https://featureflags-dashboard.vercel.app) and create a project.
 2. Create a flag named `new-checkout`. Leave it off and keep the rules empty.
 3. Create a **DEV** API key in the same project. Copy it when it appears and set it as the `FLAGS_API_KEY` environment variable in your app. The dashboard only shows the key once.
 
