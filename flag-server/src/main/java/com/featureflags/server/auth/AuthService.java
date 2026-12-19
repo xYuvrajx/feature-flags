@@ -19,17 +19,22 @@ public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginLimiter loginLimiter;
+    private final String dummyHash; // checked against when the email doesn't exist, so that answer takes as long
 
-    public AuthService(UserRepository users, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserRepository users, PasswordEncoder passwordEncoder, JwtService jwtService, LoginLimiter loginLimiter) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.loginLimiter = loginLimiter;
+        this.dummyHash = passwordEncoder.encode("not-a-real-password");
     }
 
     // Creates the account and logs the user in right away
     public String register(AuthRequest request) {
         String email = request.email().toLowerCase(); // Bob@x.com and bob@x.com are the same account
         if (tooLongForBcrypt(request.password())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long: at most 72 bytes, and letters outside English take 2 to 4 bytes each");
+        loginLimiter.checkSignUp();
 
         try {
             User user = users.save(new User(email, passwordEncoder.encode(request.password()))); // store only the hash
@@ -43,16 +48,21 @@ public class AuthService {
         }
     }
 
-    // Same answer for "no such email" and "wrong password", so nobody can probe which emails exist
+    // Same answer, in the same time, for "no such email" and "wrong password", so nobody can probe which emails exist
     public String login(AuthRequest request) {
         String email = request.email().toLowerCase();
+        loginLimiter.checkLogin(email);
         Optional<User> found = users.findByEmail(email);
 
-        boolean validLogin = found.isPresent() && !tooLongForBcrypt(request.password()) && passwordEncoder.matches(request.password(), found.get().getPasswordHash());
-        if (!validLogin) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
+        String hash = found.map(User::getPasswordHash).orElse(dummyHash);
+        boolean passwordMatches = !tooLongForBcrypt(request.password()) && passwordEncoder.matches(request.password(), hash);
+        if (found.isEmpty() || !passwordMatches) {
+            loginLimiter.loginFailed(email);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong email or password");
+        }
 
-        User user = found.get();
-        return jwtService.createToken(user);
+        loginLimiter.loginSucceeded(email);
+        return jwtService.createToken(found.get());
     }
 
     // A wrong current password is the form's mistake, so 400: a 401 would make the dashboard log the user out

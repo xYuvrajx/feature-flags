@@ -1,0 +1,57 @@
+package com.featureflags.server.auth;
+
+import com.featureflags.server.auth.AuthDto.AuthRequest;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class AuthServiceTest {
+
+    private final UserRepository users = mock(UserRepository.class);
+    private final PasswordEncoder encoder = spy(new BCryptPasswordEncoder(4)); // low cost keeps the test fast
+    private final JwtService jwtService = mock(JwtService.class);
+    private final AuthService auth = new AuthService(users, encoder, jwtService, new LoginLimiter());
+
+    @Test
+    void unknownEmailStillRunsAPasswordCheck() {
+        when(users.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> auth.login(new AuthRequest("nobody@example.com", "some-password")))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
+        verify(encoder).matches(eq("some-password"), anyString());
+    }
+
+    @Test
+    void unknownEmailsReachTheLimitLikeRealOnes() {
+        when(users.findByEmail(anyString())).thenReturn(Optional.empty());
+        AuthRequest request = new AuthRequest("nobody@example.com", "some-password");
+
+        for (int i = 0; i < LoginLimiter.MAX_FAILURES; i++) {
+            assertThatThrownBy(() -> auth.login(request)).hasMessageContaining("Wrong email or password");
+        }
+        assertThatThrownBy(() -> auth.login(request)).isInstanceOf(LoginLimiter.TooManyRequestsException.class);
+    }
+
+    @Test
+    void rightPasswordLogsIn() {
+        User bob = new User("bob@example.com", encoder.encode("right-password"));
+        when(users.findByEmail("bob@example.com")).thenReturn(Optional.of(bob));
+        when(jwtService.createToken(bob)).thenReturn("token");
+
+        assertThat(auth.login(new AuthRequest("Bob@example.com", "right-password"))).isEqualTo("token");
+    }
+}
