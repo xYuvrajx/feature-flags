@@ -10,7 +10,7 @@
 
     <artifactId>flag-client</artifactId>
     <!-- Its own version: change it (and sample-client-app's dependency) to publish a new release on the next push to main -->
-    <version>0.1.0</version>
+    <version>0.1.1</version>
 
     <name>flag-client</name>
     <description>Java client for the feature-flags server: flags kept in memory, updated live over SSE, with a Spring Boot starter</description>

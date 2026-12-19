@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 public class FlagClient implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(FlagClient.class);
-    private static final String DEFAULT_SERVER_URL = System.getenv().getOrDefault("FLAG_SERVER_URL", "https://feature-flags-server-bnsj.onrender.com");
+    private static final String DEFAULT_SERVER_URL = System.getenv().getOrDefault("FLAG_SERVER_URL", "https://92.4.94.120");
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(30);
     private static final Duration RECONNECT_DELAY = Duration.ofSeconds(5);
     private static final Duration MAX_SILENCE = Duration.ofSeconds(60);

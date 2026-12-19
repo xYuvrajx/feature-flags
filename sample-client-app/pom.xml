@@ -18,7 +18,7 @@
         <dependency>
             <groupId>io.github.xyuvrajx</groupId>
             <artifactId>flag-client</artifactId>
-            <version>0.1.0</version>   <!-- keep in step with flag-client/pom.xml -->
+            <version>0.1.1</version>   <!-- keep in step with flag-client/pom.xml -->
         </dependency>
     </dependencies>
 
