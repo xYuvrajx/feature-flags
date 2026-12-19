@@ -26,6 +26,9 @@ jobs:
           java-version: '25'
           distribution: graalvm-community
           cache: maven
+      # Maven Central sometimes refuses GitHub's shared machines for a moment, so fetch Maven itself with retries
+      - name: Download Maven
+        run: for i in 1 2 3 4 5; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed, retrying"; sleep $((i * 15)); done; exit 1
       - run: ./mvnw -B -pl flag-server -Pnative -DskipTests native:compile
       - uses: actions/upload-artifact@v7
         with:
