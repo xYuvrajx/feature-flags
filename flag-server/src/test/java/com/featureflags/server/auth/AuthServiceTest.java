@@ -1,6 +1,7 @@
 package com.featureflags.server.auth;
 
 import com.featureflags.server.auth.AuthDto.AuthRequest;
+import com.featureflags.server.ratelimit.TooManyRequestsException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -43,7 +44,7 @@ class AuthServiceTest {
         for (int i = 0; i < LoginLimiter.MAX_FAILURES; i++) {
             assertThatThrownBy(() -> auth.login(request)).hasMessageContaining("Wrong email or password");
         }
-        assertThatThrownBy(() -> auth.login(request)).isInstanceOf(LoginLimiter.TooManyRequestsException.class);
+        assertThatThrownBy(() -> auth.login(request)).isInstanceOf(TooManyRequestsException.class);
     }
 
     @Test

@@ -2,6 +2,8 @@ package com.featureflags.server.auth;
 
 import com.featureflags.server.apikey.ApiKeyFilter;
 import com.featureflags.server.apikey.ApiKeyService;
+import com.featureflags.server.ratelimit.GlobalRateLimitFilter;
+import com.featureflags.server.ratelimit.RateLimiter;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +25,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -35,12 +38,14 @@ public class SecurityConfig {
 
     @Bean
     @Order(1)
-    SecurityFilterChain sdkFilterChain(HttpSecurity http, ApiKeyService apiKeyService, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
+    SecurityFilterChain sdkFilterChain(HttpSecurity http, ApiKeyService apiKeyService, RateLimiter rateLimiter, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         http.securityMatcher("/sdk/**");
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         // A stream ends with an internal ASYNC dispatch of the already-checked request; ApiKeyFilter doesn't run on it
         http.authorizeHttpRequests(rules -> rules.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll().anyRequest().authenticated());
+        // Ahead of any authentication, so a flood is turned away before the API key lookup reaches Postgres
+        http.addFilterAfter(new GlobalRateLimitFilter(rateLimiter, exceptionResolver), HeaderWriterFilter.class);
         http.addFilterBefore(new ApiKeyFilter(apiKeyService), AnonymousAuthenticationFilter.class);
         http.exceptionHandling(errors -> errors.authenticationEntryPoint(unauthorized(exceptionResolver, "Missing, invalid or revoked API key")));
         return http.build();
@@ -49,11 +54,12 @@ public class SecurityConfig {
     // Everything outside /sdk/**: the dashboard API, logged in with a JWT
     @Bean
     @Order(2)
-    SecurityFilterChain securityFilterChain(HttpSecurity http, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, RateLimiter rateLimiter, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         // The client sends a bearer token in the Authorization header on each protected request.
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.authorizeHttpRequests(rules -> rules.requestMatchers("/api/auth/**").permitAll().anyRequest().authenticated());
+        http.addFilterAfter(new GlobalRateLimitFilter(rateLimiter, exceptionResolver), HeaderWriterFilter.class);
         http.oauth2ResourceServer(server -> {
             server.jwt(Customizer.withDefaults());
             server.authenticationEntryPoint(unauthorized(exceptionResolver, "Missing, invalid or expired login token"));

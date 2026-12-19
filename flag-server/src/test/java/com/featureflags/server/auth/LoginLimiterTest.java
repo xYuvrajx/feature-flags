@@ -1,6 +1,6 @@
 package com.featureflags.server.auth;
 
-import com.featureflags.server.auth.LoginLimiter.TooManyRequestsException;
+import com.featureflags.server.ratelimit.TooManyRequestsException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -28,7 +28,7 @@ class LoginLimiterTest {
                 .isInstanceOfSatisfying(TooManyRequestsException.class, ex -> {
                     assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
                     // the first failure was 5 seconds ago, so 895 seconds of the 15 minutes are left
-                    assertThat(ex.getReason()).contains("Try again in 15 minutes");
+                    assertThat(ex.getBody().getDetail()).contains("Try again in 15 minutes");
                     assertThat(ex.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("895");
                 });
     }

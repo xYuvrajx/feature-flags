@@ -1,4 +1,4 @@
-package com.featureflags.server.common;
+package com.featureflags.server.ratelimit;
 
 // Refills at a steady rate up to a burst size; each request takes one token
 final class TokenBucket {

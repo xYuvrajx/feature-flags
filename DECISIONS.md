@@ -31,7 +31,7 @@ The broadcast is a `@TransactionalEventListener`, so it runs after the transacti
 People log in to the dashboard and get a JWT (HMAC-SHA256; passwords hashed with BCrypt). Apps send an API key. They're two Spring Security filter chains: `/sdk/**` only accepts API keys, everything else only accepts a JWT.
 
 ## Rate limits in memory
-Every request first passes a filter that allows 20 a second per client IP (bursts of 40) and 100 a second for the whole server (bursts of 200), so one client can't use up the small VM. The IP is the one Caddy saw: Caddy writes `X-Forwarded-For` itself, so a client can't fake it.
+Every request passes a filter, before any authentication, that allows 20 a second per client IP (bursts of 40) and 100 a second for the whole server (bursts of 200), so one client can't use up the small VM. Tomcat takes the IP from `X-Forwarded-For` (`server.forward-headers-strategy: native`), which Caddy writes itself, so a client can't fake it. Dashboard requests arrive from Vercel's machines, so dashboard users share Vercel's IPs.
 
 Logins get tighter limits. After 5 wrong passwords for an email, that email can't log in until 15 minutes after the first one, and the whole server runs at most 8 BCrypt checks a second (each costs about 200 ms of CPU on the VM). The login limit is per email, not per IP, because dashboard requests all reach the server from Vercel's machines. An unknown email still runs a BCrypt check, against a dummy hash, and counts toward its own limit, so neither the timing nor a 429 shows which emails have accounts. The cost: anyone can lock an email out for 15 minutes by guessing wrong 5 times.
 

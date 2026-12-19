@@ -1,9 +1,7 @@
 package com.featureflags.server.auth;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
+import com.featureflags.server.ratelimit.TooManyRequestsException;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -87,23 +85,5 @@ public class LoginLimiter {
     private static String minutes(Duration wait) {
         long minutes = Math.max(1, (wait.toSeconds() + 59) / 60);
         return minutes == 1 ? "1 minute" : minutes + " minutes";
-    }
-
-    // 429 with a Retry-After header, so a client knows how long to wait
-    static final class TooManyRequestsException extends ResponseStatusException {
-
-        private final long retryAfterSeconds;
-
-        TooManyRequestsException(Duration wait, String message) {
-            super(HttpStatus.TOO_MANY_REQUESTS, message);
-            this.retryAfterSeconds = Math.max(1, wait.toSeconds());
-        }
-
-        @Override
-        public HttpHeaders getHeaders() {
-            HttpHeaders headers = new HttpHeaders();
-            headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
-            return headers;
-        }
     }
 }
