@@ -9,8 +9,9 @@ export default function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputE
 
   return (
     <span className={styles.box}>
-      <input {...props} type={visible ? "text" : "password"} />
-      <button type="button" className={styles.reveal} aria-pressed={visible} onClick={() => setVisible(!visible)}>
+      {/* Shown as text, a phone keyboard would capitalize and autocorrect the password */}
+      <input autoCapitalize="none" autoCorrect="off" spellCheck={false} {...props} type={visible ? "text" : "password"} />
+      <button type="button" className={styles.reveal} aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}>
         {visible ? "Hide" : "Show"}
       </button>
     </span>

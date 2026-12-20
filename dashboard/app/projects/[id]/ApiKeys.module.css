@@ -1,7 +1,6 @@
+/* No rule on top: under the flag table's last line it looked like an empty row */
 .section {
-  margin-top: 64px;
-  padding-top: 28px;
-  border-top: 1px solid var(--rule);
+  margin-top: 72px;
 }
 
 .intro {
@@ -66,9 +65,18 @@
   border-color: var(--ink);
 }
 
+/* Raised, or the option after it paints over one side of the ring */
 .envOption:has(input:focus-visible) {
+  z-index: 1;
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .envOption:not(:has(input:checked)):hover {
+    color: var(--ink);
+    background: var(--plane);
+  }
 }
 
 .envOption input {
@@ -128,8 +136,18 @@
   font-weight: 600;
 }
 
+/* Loading, empty and error states sit where the list will be */
 .muted {
+  margin: 32px 0 0;
   color: var(--muted);
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 32px;
 }
 
 /* One grid for the whole list, so names, dates and buttons line up from row to row.
@@ -144,13 +162,15 @@
   border-top: 1px solid var(--rule);
 }
 
+/* Revoke lines up with Create key at the edge, and a row keeps its height when its key is revoked */
 .row {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
+  grid-template-rows: minmax(44.4px, auto);
   align-items: center;
   row-gap: 8px;
-  padding: 14px 4px;
+  padding: 14px 0 14px 4px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -204,19 +224,15 @@
 /* The confirm gets a line of its own instead of squeezing the name */
 .action:has(.confirm) {
   grid-column: 1 / -1;
+  justify-self: stretch;
 }
 
-/* Keeps the first line at the Revoke button's height, so the name doesn't move up when the confirm opens */
-.row:has(.confirm) {
-  grid-template-rows: minmax(44.4px, auto);
-}
-
+/* The warning starts under the name and the buttons stay at the edge, where Revoke was */
 .confirm {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px 14px;
+  gap: 8px 20px;
   font-size: 15px;
   font-weight: 500;
   color: var(--error);
@@ -224,13 +240,25 @@
 }
 
 .confirm span {
+  flex: 1 1 18em;
   text-wrap: pretty;
 }
 
 .confirmButtons {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 20px;
+  margin-left: auto;
+}
+
+/* A finger needs the links as tall as the buttons beside them */
+@media (pointer: coarse) {
+  .createdActions :global(.link),
+  .confirmButtons :global(.link) {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
 }
 
 @media (max-width: 640px) {
@@ -244,17 +272,32 @@
     align-items: center;
   }
 
+  /* Revoke stays at the end of the name's line, and the date gets the full width under both */
   .list {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
   }
 
-  .row:has(.confirm) {
-    grid-template-rows: none;
+  .what {
+    grid-row: 1;
   }
 
-  .action,
-  .confirm {
-    justify-self: start;
-    justify-content: flex-start;
+  .revoked .what {
+    grid-column: 1 / -1;
+  }
+
+  .action {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .when {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .action:has(.confirm) {
+    grid-column: 1 / -1;
+    grid-row: 3;
   }
 }

@@ -1,18 +1,19 @@
 .page {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100vh;
   max-width: none;
   margin: 0;
   padding: 0;
 }
 
+/* Content sits in a column centered in its half, like the form on the other side */
 .brand {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 40px;
-  padding: 48px;
+  padding: 48px max(48px, (100% - 36rem) / 2);
   background: var(--plane);
 }
 
@@ -25,7 +26,6 @@
 }
 
 .board {
-  max-width: 36rem;
   font-family: var(--mono);
   font-size: 14px;
   border-top: 1px solid var(--rule);
@@ -81,7 +81,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px;
-  max-width: 36rem;
 }
 
 .figs div {
@@ -105,6 +104,7 @@
 .formSide {
   display: flex;
   align-items: center;
+  justify-content: center;
   padding: 48px;
 }
 
@@ -116,10 +116,11 @@
 .hint {
   margin: 6px 0 0;
   color: var(--muted);
+  text-wrap: balance;
 }
 
 .fieldHint {
-  font-weight: 400;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -129,38 +130,53 @@
   font-size: 15px;
   font-weight: 500;
   background: var(--plane);
+  text-wrap: balance;
 }
 
 .form button:global(.link) {
+  position: relative;
   margin-top: 8px;
   white-space: normal;
   text-align: left;
 }
 
+/* A 44 px tap area that doesn't move the text */
+.form button:global(.link)::after {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+
+/* Phones on their side: keep the tagline up by the logo, level with the form */
 @media (max-height: 500px) {
+  .brand {
+    justify-content: flex-start;
+  }
+
   .board,
   .figs {
     display: none;
   }
 }
 
+/* One column: the logo, tagline and form share the form's width and left edge */
 @media (max-width: 820px) {
   .page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
+  }
+
+  .brand,
+  .formSide {
+    padding: 32px max(24px, (100% - 360px) / 2);
   }
 
   .brand {
     gap: 24px;
-    padding: 32px 24px;
   }
 
   .board,
   .figs {
     display: none;
-  }
-
-  .formSide {
-    padding: 32px 24px;
   }
 }

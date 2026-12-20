@@ -15,8 +15,18 @@
   flex: 1;
 }
 
+/* Loading, empty and error states sit where the list will be */
 .muted {
+  margin: 32px 0 0;
   color: var(--muted);
+}
+
+.loadError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 32px;
 }
 
 .list {

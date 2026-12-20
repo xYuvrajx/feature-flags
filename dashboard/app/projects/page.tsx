@@ -18,6 +18,7 @@ export default function ProjectsPage() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
+    setLoadError("");
     try {
       const list = await api<Project[]>("/projects");
       setProjects(list);
@@ -86,9 +87,14 @@ export default function ProjectsPage() {
       )}
 
       {loadError && (
-        <p className="error" role="alert">
-          {loadError}
-        </p>
+        <div className={styles.loadError}>
+          <p className="error" role="alert">
+            {loadError}
+          </p>
+          <button type="button" className="secondary" onClick={() => load()}>
+            Try again
+          </button>
+        </div>
       )}
       {projects === null && !loadError && <p className={styles.muted}>Loading…</p>}
       {projects?.length === 0 && <p className={styles.muted}>No projects yet. Create one above to start adding flags.</p>}

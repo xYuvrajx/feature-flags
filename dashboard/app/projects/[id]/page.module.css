@@ -5,30 +5,51 @@
   color: var(--muted);
 }
 
+/* The key's error and hint go under the row, or right under the key once the form stacks */
 .create {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "key description add"
+    "notes notes notes";
+  align-items: end;
+  gap: 8px 10px;
   margin-bottom: 8px;
 }
 
 .keyField {
-  width: 230px;
+  grid-area: key;
 }
 
 .descriptionField {
-  flex: 1;
+  grid-area: description;
+}
+
+.create button {
+  grid-area: add;
+}
+
+.keyNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  grid-area: notes;
 }
 
 .formHint {
-  margin: 0 0 4px;
+  margin: 0;
   font-size: 14px;
   color: var(--muted);
 }
 
+.added {
+  margin-top: 16px;
+}
+
+/* Loading and empty states sit where the table will be */
 .muted {
+  margin: 32px 0 0;
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
 .table {
@@ -172,21 +193,39 @@
   }
 }
 
-/* A finger needs more room between the switch and the rules link under it */
+/* Touch areas reach 10px past the switch and the rules link; the wider gap keeps a tap from landing on both */
 @media (pointer: coarse) {
   .envCell {
-    row-gap: 12px;
+    row-gap: 20px;
+  }
+
+  .envName {
+    margin-bottom: -10px;
+  }
+
+  .switch::before {
+    content: "";
+    position: absolute;
+    inset: -11px -1px;
+  }
+
+  .envCell .rulesButton {
+    min-width: 44px;
+    min-height: 44px;
+    margin-block: -10px;
   }
 }
 
 @media (max-width: 640px) {
   .create {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "key" "notes" "description" "add";
+    row-gap: 10px;
   }
 
-  .keyField {
-    width: auto;
+  /* Closer to the key field it explains than to the next one */
+  .keyNotes {
+    margin-top: -4px;
   }
 
   .head,

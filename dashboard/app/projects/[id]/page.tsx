@@ -11,12 +11,14 @@ import RulesEditor from "./RulesEditor";
 import styles from "./page.module.css";
 
 const DISCARD_RULES = "Discard the rules you haven't saved?";
+const NOT_FOUND = "It doesn't exist, or it belongs to another account.";
 
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
   const [project, setProject] = useState<Project | null>(null);
   const [flags, setFlags] = useState<Flag[] | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const [key, setKey] = useState("");
@@ -47,12 +49,12 @@ export default function ProjectPage() {
         if (!(e instanceof ApiError)) throw e;
         // 400 means the id in the URL isn't a number
         const notFound = e.status === 400 || e.status === 404;
-        setLoadError(notFound ? "It doesn't exist, or it belongs to another account." : e.message);
+        setLoadError(notFound ? NOT_FOUND : e.message);
       }
     }
 
     load();
-  }, [id]);
+  }, [id, loadAttempt]);
 
   useEffect(() => {
     if (!project) return;
@@ -120,9 +122,10 @@ export default function ProjectPage() {
     } catch (e) {
       setAdded("");
       if (!(e instanceof ApiError)) throw e;
-      const hasFieldErrors = Object.keys(e.fieldErrors).length > 0;
-      setFieldErrors(e.fieldErrors);
-      setCreateError(hasFieldErrors ? "" : e.message);
+      // A taken key is the key field's fault, like a badly formed one
+      const errors = e.status === 409 ? { key: "already used by another flag in this project" } : e.fieldErrors;
+      setFieldErrors(errors);
+      setCreateError(Object.keys(errors).length > 0 ? "" : e.message);
     } finally {
       setCreating(false);
     }
@@ -183,6 +186,18 @@ export default function ProjectPage() {
         <p className={styles.intro} role="alert">
           {loadError}
         </p>
+        {loadError !== NOT_FOUND && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setLoadError("");
+              setLoadAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+        )}
       </main>
     );
   }
@@ -221,6 +236,16 @@ export default function ProjectPage() {
             aria-describedby={fieldErrors.key ? "key-error key-hint" : "key-hint"}
           />
         </label>
+        <div className={styles.keyNotes}>
+          {fieldErrors.key && (
+            <p id="key-error" className="error" role="alert">
+              Key: {fieldErrors.key}
+            </p>
+          )}
+          <p id="key-hint" className={styles.formHint}>
+            Lowercase letters, digits and single dashes. Your code looks the flag up by its key, and it can&apos;t be renamed or deleted later.
+          </p>
+        </div>
         <label className={styles.descriptionField}>
           Description
           <input
@@ -235,14 +260,6 @@ export default function ProjectPage() {
           Add flag
         </button>
       </form>
-      <p id="key-hint" className={styles.formHint}>
-        Lowercase letters, digits and single dashes. Your code looks the flag up by its key, and it can&apos;t be renamed or deleted later.
-      </p>
-      {fieldErrors.key && (
-        <p id="key-error" className="error" role="alert">
-          Key: {fieldErrors.key}
-        </p>
-      )}
       {fieldErrors.description && (
         <p className="error" role="alert">
           Description: {fieldErrors.description}
@@ -254,7 +271,7 @@ export default function ProjectPage() {
         </p>
       )}
       {added && (
-        <p className={styles.muted} role="status">
+        <p className={`notice ${styles.added}`} role="status">
           Added <code>{added}</code>. It starts switched off in DEV and PROD.
         </p>
       )}

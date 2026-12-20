@@ -95,7 +95,10 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
   return (
     <form ref={form} className={styles.panel} onSubmit={handleSave}>
       <h2 className={styles.title}>
-        Rules for <code>{flag.key}</code> in {environment}
+        Rules for{" "}
+        <span className={styles.subject}>
+          <code>{flag.key}</code> in&nbsp;{environment}
+        </span>
       </h2>
       {off && (
         <p id={`${id}-off`} className={styles.off}>
@@ -133,11 +136,15 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
         rows={7}
       />
 
-      {errors.map((message, i) => (
-        <p key={message} id={errorIds[i]} className="error" role="alert">
-          {message}
-        </p>
-      ))}
+      {errors.length > 0 && (
+        <div className={styles.errors}>
+          {errors.map((message, i) => (
+            <p key={message} id={errorIds[i]} className="error" role="alert">
+              {message}
+            </p>
+          ))}
+        </div>
+      )}
 
       <div className={styles.actions}>
         <button type="submit" aria-disabled={saving}>

@@ -30,13 +30,13 @@ export default function ApiKeys({ projectId }: { projectId: string }) {
   const [cancelled, setCancelled] = useState<number | null>(null);
 
   async function load() {
+    setLoadError("");
     try {
       const list = await api<ApiKey[]>(`/projects/${projectId}/api-keys`);
       setKeys(list);
-      setLoadError("");
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
-      setLoadError(e.message);
+      setLoadError(`Couldn't load the keys: ${e.message}`);
     }
   }
 
@@ -206,9 +206,14 @@ export default function ApiKeys({ projectId }: { projectId: string }) {
       )}
 
       {loadError && (
-        <p className="error" role="alert">
-          {loadError}
-        </p>
+        <div className={styles.loadError}>
+          <p className="error" role="alert">
+            {loadError}
+          </p>
+          <button type="button" className="secondary" onClick={() => load()}>
+            Try again
+          </button>
+        </div>
       )}
       {keys === null && !loadError && <p className={styles.muted}>Loading…</p>}
       {keys?.length === 0 && <p className={styles.muted}>No keys yet. Create one above for each app and environment.</p>}

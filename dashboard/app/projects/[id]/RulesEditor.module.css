@@ -8,6 +8,7 @@
   background: var(--plane);
   border: 1px solid var(--rule);
   border-top: 0;
+  scroll-margin-bottom: 16px;
 }
 
 .title {
@@ -16,6 +17,12 @@
   font-weight: 600;
   line-height: inherit;
   overflow-wrap: anywhere;
+}
+
+/* Moves the key to the next line whole, with its environment, instead of splitting it at a dash */
+.subject {
+  display: inline-block;
+  text-wrap: wrap;
 }
 
 .off {
@@ -49,9 +56,28 @@
   }
 }
 
+.errors {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
+}
+
+/* A finger needs the links as tall as Save rules */
+@media (pointer: coarse) {
+  .actions :global(.link) {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .panel {
+    padding: 16px;
+  }
 }

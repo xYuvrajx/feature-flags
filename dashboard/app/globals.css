@@ -17,6 +17,15 @@
   --error: light-dark(#b3261e, #ff8a80);
   --sans: var(--font-sans), system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --page-width: 960px;
+  --gutter: 24px;
+}
+
+/* The signed-in header needs the room on the smallest phones */
+@media (max-width: 359px) {
+  :root {
+    --gutter: 16px;
+  }
 }
 
 * {
@@ -36,9 +45,9 @@ body {
 }
 
 main {
-  max-width: 960px;
+  max-width: var(--page-width);
   margin: 48px auto;
-  padding: 0 24px;
+  padding: 0 var(--gutter);
 }
 
 h1,
@@ -92,6 +101,19 @@ a:focus-visible {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
+}
+
+/* A finger-sized target that takes no more room, and keeps the focus ring off the heading under it */
+@media (pointer: coarse) {
+  .crumb {
+    position: relative;
+  }
+
+  .crumb::after {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+  }
 }
 
 .wordmark {
@@ -151,6 +173,13 @@ label {
   font-weight: 600;
 }
 
+/* Label, field and message, for fields a label can't wrap: a wrapped button's text would join the field's name */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 input,
 select,
 textarea {
@@ -180,6 +209,11 @@ textarea:focus {
 input[aria-invalid="true"],
 textarea[aria-invalid="true"] {
   border-color: var(--error);
+}
+
+input[aria-invalid="true"]:focus,
+textarea[aria-invalid="true"]:focus {
+  outline-color: var(--error);
 }
 
 /* Drawn by us: native selects differ in height and look per browser, and Safari ignores their padding */
@@ -287,5 +321,19 @@ button.link {
   font-size: 14px;
   font-weight: 500;
   color: var(--error);
+  overflow-wrap: anywhere;
+}
+
+/* The server's field messages start in lowercase, like "must be 8 to 72 characters" */
+.error::first-letter {
+  text-transform: uppercase;
+}
+
+.notice {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--plane);
   overflow-wrap: anywhere;
 }

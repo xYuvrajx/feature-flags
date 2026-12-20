@@ -1,23 +1,44 @@
+/* Keeps its line while the email loads, so the form doesn't jump */
 .intro {
-  max-width: 36em;
+  min-height: 1.55em;
   margin: 10px 0 28px;
+  font-size: 18px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.intro b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.section {
+  display: grid;
+  gap: 20px 48px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+}
+
+.hint {
+  margin: 10px 0 0;
   font-size: 18px;
   color: var(--muted);
 }
 
-.form {
-  max-width: 360px;
-}
-
 .fieldHint {
-  font-weight: 400;
+  font-size: 14px;
   color: var(--muted);
 }
 
-.notice {
-  margin: 0;
-  padding: 8px 12px;
-  font-size: 15px;
-  font-weight: 500;
-  background: var(--plane);
+@media (min-width: 561px) {
+  .submit {
+    align-self: flex-start;
+  }
+}
+
+/* The form takes the wider column, so it reaches the same right edge as the header */
+@media (min-width: 720px) {
+  .section {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
 }

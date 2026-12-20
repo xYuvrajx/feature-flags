@@ -15,6 +15,12 @@ const exampleFlags = [
   { key: "search-v2", dev: false, prod: false },
 ];
 
+// Back to the page that sent you here. Only our own pages, so a crafted link can't send you to another site.
+function nextPage() {
+  const next = new URLSearchParams(window.location.search).get("next") ?? "";
+  return next.startsWith("/projects") || next.startsWith("/account") ? next : "/projects";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
@@ -28,7 +34,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (hasToken()) {
-      router.replace("/projects");
+      router.replace(nextPage());
       return;
     }
     const params = new URLSearchParams(window.location.search);
@@ -44,11 +50,11 @@ export default function LoginPage() {
     setError("");
     setFieldErrors({});
 
-    // On success busy stays on until /projects replaces this page, so a second click can't send it again
+    // On success busy stays on until the next page replaces this one, so a second click can't send it again
     try {
       const response = await api<{ token: string }>(`/auth/${mode}`, { method: "POST", body: { email, password } });
       saveToken(response.token);
-      router.replace("/projects");
+      router.replace(nextPage());
     } catch (e) {
       setBusy(false);
       if (!(e instanceof ApiError)) throw e;
@@ -117,41 +123,50 @@ export default function LoginPage() {
             )}
           </div>
 
-          <label>
-            Email
+          <div className="field">
+            <label htmlFor="email">Email</label>
             <input
+              id="email"
               type="email"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              maxLength={255}
               autoFocus
               aria-invalid={!!fieldErrors.email}
+              aria-describedby={fieldErrors.email ? "email-error" : undefined}
             />
             {fieldErrors.email && (
-              <span className="error" role="alert">
+              <span id="email-error" className="error" role="alert">
                 {fieldErrors.email}
               </span>
             )}
-          </label>
+          </div>
 
-          <label>
-            Password
+          <div className="field">
+            <label htmlFor="password">Password</label>
             <PasswordInput
+              id="password"
               autoComplete={isLogin ? "current-password" : "new-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={8}
               required
               aria-invalid={!!fieldErrors.password}
+              aria-describedby={fieldErrors.password ? "password-error" : isLogin ? undefined : "password-hint"}
             />
             {fieldErrors.password && (
-              <span className="error" role="alert">
+              <span id="password-error" className="error" role="alert">
                 {fieldErrors.password}
               </span>
             )}
-            {!isLogin && !fieldErrors.password && <span className={styles.fieldHint}>8 to 72 characters</span>}
-          </label>
+            {!isLogin && !fieldErrors.password && (
+              <span id="password-hint" className={styles.fieldHint}>
+                8 to 72 characters
+              </span>
+            )}
+          </div>
 
           {error && (
             <p className="error" role="alert">
