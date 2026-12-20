@@ -22,6 +22,7 @@ spring:
       enabled: true                 # requests, @Scheduled pings and SSE sends run on cheap virtual threads
 
 server:
+  port: ${FLAG_SERVER_PORT:8091}
   # Tomcat takes the client's IP from X-Forwarded-For when the request comes from a trusted proxy (Caddy on 127.0.0.1)
   forward-headers-strategy: native
 
