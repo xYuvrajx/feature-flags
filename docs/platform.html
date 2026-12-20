@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Feature flag platform</title>
-<meta name="claude:search" content="Architecture and build plan for a self-hosted feature-flag platform written in Java and Spring Boot, now deployed. Shows the system diagram, modules, tech stack and hosting, folder structure, database tables, API endpoints, request flows and a 15-day build timeline. A black-and-white engineering design document with one yellow highlight, like a system design write-up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -22,6 +21,7 @@ h3{font-weight:600;font-size:18px;margin:0 0 8px}
 p{margin:0 0 12px;max-width:70ch}
 .lead{font-size:18px;max-width:62ch}
 .mut{color:var(--muted)}
+a{color:var(--ink)}
 code,pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:14px}
 pre,.scroll{overflow-x:auto}
 code{overflow-wrap:anywhere}
@@ -57,21 +57,6 @@ li{margin-bottom:6px}
 .code{position:relative;margin-top:16px}
 .code button{position:absolute;top:8px;right:8px;font:inherit;font-size:14px;min-height:36px;padding:4px 12px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);cursor:pointer}
 .code button:focus-visible,nav a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border:1px solid var(--rule);margin-left:6px;white-space:nowrap}
-.tag.you{background:var(--ink);color:var(--bg)}
-.tag.mix{background:var(--plane)}
-.plan{margin-top:20px;border-top:1px solid var(--rule)}
-.row{display:grid;grid-template-columns:84px minmax(0,1.3fr) minmax(0,1fr);gap:8px 16px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:center}
-.row .d{font-weight:600}
-.trk{position:relative;height:14px;background:var(--plane)}
-.pl .trk{background:var(--bg)}
-.trk i{position:absolute;top:0;bottom:0;background:var(--ink)}
-.scale{display:grid;grid-template-columns:84px minmax(0,1.3fr) minmax(0,1fr);gap:16px;font-size:13px;color:var(--muted);padding-top:8px}
-.scale div:last-child{display:flex;justify-content:space-between}
-@media(max-width:700px){.row,.scale{grid-template-columns:70px minmax(0,1fr)}.row .trk{grid-column:2}.scale div:nth-child(2){display:none}}
-.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 32px;margin-top:16px}
-.dec div{padding:12px 0;border-bottom:1px solid var(--rule)}
-.dec b{display:block}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -80,11 +65,11 @@ li{margin-bottom:6px}
 <header class="band">
 <div class="in">
 <h1>Feature flag platform</h1>
-<p class="lead">A self-hosted feature-flag service in Java and Spring Boot. Developers switch features on and off from a dashboard. Apps that use the <code>flag-client</code> library pick up the change without redeploying. Built in 15 days and live: the dashboard on Vercel, <code>flag-server</code> on Render with PostgreSQL on Neon, and <code>flag-client</code> on Maven Central.</p>
+<p class="lead">A self-hosted feature-flag service in Java and Spring Boot. Developers switch features on and off from a dashboard. Apps that use the <code>flag-client</code> library pick up the change without redeploying. It is live: the dashboard on Vercel, <code>flag-server</code> as a GraalVM native binary on an Oracle Cloud Always Free VM next to its PostgreSQL database, and <code>flag-client</code> on Maven Central. The reasons behind each choice are in <a href="https://github.com/xYuvrajx/feature-flags/blob/main/DECISIONS.md">DECISIONS.md</a>.</p>
 
 <figure>
 <div class="wide">
-<svg viewBox="0 0 1000 480" role="img" aria-label="System diagram: the developer uses the Next.js dashboard on Vercel, which calls flag-server's /api endpoints with a JWT. flag-server, a single instance on Render, stores data in PostgreSQL on Neon. The sample-client-app contains the flag-client library, which downloads flags from /sdk/v1/flags with an API key and receives changes over an SSE stream.">
+<svg viewBox="0 0 1000 480" role="img" aria-label="System diagram: the developer uses the Next.js dashboard on Vercel, which calls flag-server's /api endpoints with a JWT. flag-server, a single native binary on an Oracle Cloud VM, stores data in PostgreSQL on the same VM. The sample-client-app contains the flag-client library, which downloads flags from /sdk/v1/flags with an API key and receives changes over an SSE stream.">
 <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
 
 <text x="115" y="100" text-anchor="middle" class="b" font-size="14">Developer</text>
@@ -100,7 +85,7 @@ li{margin-bottom:6px}
 
 <rect x="300" y="110" width="260" height="210" class="pp"/>
 <text x="430" y="138" text-anchor="middle" class="b" font-size="15">flag-server</text>
-<text x="430" y="158" text-anchor="middle" font-size="13">Spring Boot 4 · Java 25 · Render</text>
+<text x="430" y="158" text-anchor="middle" font-size="13">Spring Boot 4 · Java 25 · Oracle VM</text>
 <rect x="320" y="178" width="220" height="52" class="bx"/>
 <text x="430" y="200" text-anchor="middle" class="b" font-size="13">/api/**</text>
 <text x="430" y="218" text-anchor="middle" font-size="12">dashboard API</text>
@@ -116,9 +101,9 @@ li{margin-bottom:6px}
 
 <line x1="430" y1="322" x2="430" y2="390" class="ln" marker-end="url(#a1)"/>
 <text x="438" y="360" font-size="12">JPA</text>
-<rect x="360" y="392" width="140" height="70" class="bx"/>
+<rect x="340" y="392" width="180" height="70" class="bx"/>
 <text x="430" y="421" text-anchor="middle" class="b" font-size="13">PostgreSQL</text>
-<text x="430" y="441" text-anchor="middle" font-size="12">Neon · 5 tables · Flyway</text>
+<text x="430" y="441" text-anchor="middle" font-size="12">same VM · 5 tables · Flyway</text>
 
 
 <text x="870" y="46" text-anchor="middle" class="b" font-size="14">Shopper</text>
@@ -135,18 +120,18 @@ li{margin-bottom:6px}
 <text x="870" y="288" text-anchor="middle" class="k" font-size="12">server is down</text>
 </svg>
 </div>
-<figcaption>One flag-server instance, one database. Apps poll every 30 seconds and also keep an SSE stream open, so a switched flag arrives within about a second. The yellow box is the library that lives inside other people's apps: it is never deployed on its own.</figcaption>
+<figcaption>One flag-server instance and its database share one VM, with Caddy in front serving HTTPS. Apps poll every 30 seconds and also keep an SSE stream open, so a switched flag arrives within about a second. The yellow box is the library that lives inside other people's apps: it is never deployed on its own.</figcaption>
 </figure>
 
 <div class="figs">
-<div><b>15 days</b><span>build, one module at a time</span></div>
 <div><b>3 + 1</b><span>Maven modules plus a Next.js dashboard</span></div>
 <div><b>5 tables</b><span>in PostgreSQL, created by Flyway</span></div>
 <div><b>0 calls</b><span>over the network when an app checks a flag</span></div>
+<div><b>1 GB</b><span>of RAM on the free VM that runs the server and its database</span></div>
 </div>
 
 <nav class="scroll" aria-label="Sections">
-<a href="#parts">Parts</a><a href="#stack">Stack</a><a href="#structure">Folders</a><a href="#database">Database</a><a href="#api">API</a><a href="#flows">Flows</a><a href="#rules">Rules</a><a href="#dev">Dev setup</a><a href="#plan">Plan</a><a href="#decisions">Decisions</a><a href="#later">Later</a>
+<a href="#parts">Parts</a><a href="#stack">Stack</a><a href="#structure">Folders</a><a href="#database">Database</a><a href="#api">API</a><a href="#flows">Flows</a><a href="#rules">Rules</a><a href="#running">Local and live</a>
 </nav>
 </div>
 </header>
@@ -154,14 +139,14 @@ li{margin-bottom:6px}
 <section class="band pl" id="parts">
 <div class="in">
 <h2>Four parts, and only two are deployed as servers</h2>
-<p>One Maven project with a parent <code>pom.xml</code> and three modules, each building its own <code>.jar</code>. The dashboard is a separate npm folder.</p>
+<p>One Maven project with a parent <code>pom.xml</code> and three modules, each building its own <code>.jar</code>; <code>flag-server</code> also builds as a GraalVM native binary. The dashboard is a separate npm folder.</p>
 <table class="stack">
-<thead><tr><th>Part</th><th>What it is</th><th>Where it runs</th><th>Built on</th></tr></thead>
+<thead><tr><th>Part</th><th>What it is</th><th>Where it runs</th></tr></thead>
 <tbody>
-<tr><td><code>flag-server</code></td><td>Stores flags and rules; dashboard API and the API that client apps call</td><td>Render, as a Docker image; database on Neon</td><td>Days 1–6, 10</td></tr>
-<tr><td><code>flag-client</code></td><td>Library other apps add to their <code>pom.xml</code>: the rule evaluator, downloading and streaming, and the Spring Boot auto-setup</td><td>Inside other apps; published to Maven Central as <code>io.github.xyuvrajx:flag-client</code></td><td>Days 5, 7–9</td></tr>
-<tr><td><code>sample-client-app</code></td><td>Small Spring Boot app that uses <code>flag-client</code>, to show flags working live</td><td>On your Mac, as the example app</td><td>Day 9</td></tr>
-<tr><td><code>dashboard</code></td><td>Next.js + TypeScript UI for developers to manage flags</td><td>Vercel</td><td>Days 11–12</td></tr>
+<tr><td><code>flag-server</code></td><td>Stores flags and rules; dashboard API and the API that client apps call</td><td>An Oracle Cloud Always Free VM, as a native binary behind Caddy; PostgreSQL on the same VM</td></tr>
+<tr><td><code>flag-client</code></td><td>Library other apps add to their <code>pom.xml</code>: the rule evaluator, downloading and streaming, and the Spring Boot auto-setup</td><td>Inside other apps; published to Maven Central as <code>io.github.xyuvrajx:flag-client</code></td></tr>
+<tr><td><code>sample-client-app</code></td><td>Small Spring Boot app that uses <code>flag-client</code>, to show flags working live</td><td>Locally only, on port 8081</td></tr>
+<tr><td><code>dashboard</code></td><td>Next.js + TypeScript UI for developers to manage flags</td><td>Vercel</td></tr>
 </tbody>
 </table>
 </div>
@@ -169,60 +154,62 @@ li{margin-bottom:6px}
 
 <section class="band" id="stack">
 <div class="in">
-<h2>Stack: current versions, common in Java job posts</h2>
+<h2>Stack</h2>
 <table class="stack">
 <thead><tr><th>Area</th><th>Choice</th><th>Why</th></tr></thead>
 <tbody>
-<tr><td>Language</td><td>Java 25</td><td>Current long-term support version, already installed</td></tr>
-<tr><td>Framework</td><td>Spring Boot 4 (Web, Data JPA, Security, Validation)</td><td>Current major version</td></tr>
-<tr><td>Build</td><td>Maven, multi-module</td><td>More common than Gradle in Java job posts</td></tr>
-<tr><td>Database</td><td>PostgreSQL, Spring Data JPA, Flyway</td><td>Industry default; Flyway owns the schema, Hibernate only validates</td></tr>
+<tr><td>Language</td><td>Java 25; <code>flag-client</code> targets Java 21</td><td>Current long-term support version; the library also runs in apps on Java 21</td></tr>
+<tr><td>Framework</td><td>Spring Boot 4 (Web MVC, Data JPA, Security, Validation)</td><td>Current major version</td></tr>
+<tr><td>Build</td><td>Maven, multi-module</td><td>One parent <code>pom.xml</code>; each module builds its own jar</td></tr>
+<tr><td>Database</td><td>PostgreSQL, Spring Data JPA, Flyway</td><td>Flyway owns the schema; Hibernate only validates it</td></tr>
 <tr><td>Rules storage</td><td>JSONB column in PostgreSQL</td><td>Rules vary in shape; no extra tables needed</td></tr>
-<tr><td>Login</td><td>Spring Security: JWT for the dashboard, API keys for apps</td><td>Two security setups in one app</td></tr>
+<tr><td>Login</td><td>Spring Security: JWT for the dashboard, API keys for apps</td><td>Two filter chains in one app</td></tr>
 <tr><td>Live updates</td><td>SSE (<code>SseEmitter</code>) plus polling every 30 s as a safety net; virtual threads on</td><td>Changes arrive within a second; polling covers a dropped stream</td></tr>
-<tr><td>API docs</td><td>springdoc-openapi (Swagger UI)</td><td>Browsable, testable API (later)</td></tr>
 <tr><td>Dashboard</td><td>Next.js 16, TypeScript, plain CSS</td><td>Kept thin; the backend is the focus</td></tr>
-<tr><td>Containers</td><td>Docker Compose run by hand for PostgreSQL, plus a Dockerfile for <code>flag-server</code></td><td>Learn Docker directly; the same image runs in production</td></tr>
-<tr><td>Hosting</td><td>Render (server), Neon (PostgreSQL), Vercel (dashboard), all in or near Singapore; Maven Central (client)</td><td>Free plans; Render and Neon both offer Singapore, the closest region to India.</td></tr>
-<tr><td>CI/CD</td><td>GitHub Actions: one workflow calls Render's deploy hook when server files change, one publishes <code>flag-client</code> when its version is new</td><td>Each part redeploys only when its own files change</td></tr>
-<tr><td>Tests</td><td>Kept outside the repo for now</td><td>Tested separately</td></tr>
+<tr><td>Containers</td><td>Docker Compose for local PostgreSQL</td><td>The same database on every machine, started with one command</td></tr>
+<tr><td>Server binary</td><td>GraalVM native image of <code>flag-server</code></td><td>Starts fast and needs little memory on a 1 GB VM</td></tr>
+<tr><td>Hosting</td><td>Oracle Cloud Always Free VM (server and PostgreSQL, behind Caddy), Vercel (dashboard), Maven Central (client)</td><td>All free, and the server never sleeps when idle</td></tr>
+<tr><td>CI/CD</td><td>GitHub Actions: one workflow builds the native binary and deploys it to the VM when server files change, one publishes <code>flag-client</code> when its version is new</td><td>The server and the client each rebuild only when their own files change</td></tr>
+<tr><td>Tests</td><td>JUnit, Mockito and AssertJ</td><td>Unit tests for the login and rate limits, plus one that loads the whole Spring context against the local PostgreSQL</td></tr>
 </tbody>
 </table>
-<p class="mut" style="margin-top:12px">Left out on purpose: a second server copy and Redis, custom annotations (apps call <code>flagClient.isEnabled()</code>), project members and roles, and monitoring. They're listed under Later.</p>
+<p class="mut" style="margin-top:12px">Left out on purpose: a second server copy and Redis, custom annotations (apps call <code>flagClient.isEnabled()</code>), project members and roles, and monitoring.</p>
 </div>
 </section>
 
 <section class="band pl" id="structure">
 <div class="in">
-<h2>Final folder structure</h2>
+<h2>Folder structure</h2>
 <p>Code is grouped by feature: everything about flags lives in <code>flag/</code>. Each feature uses the plain controller → service → repository layers.</p>
 <div class="code"><button type="button" data-copy="tree">Copy</button>
 <pre id="tree">feature-flags/
 ├── pom.xml                      parent: lists modules, shared versions
-├── compose.yaml                 PostgreSQL; you run it: docker compose up -d
-├── Dockerfile                   builds flag-server's image (used by Render)
-├── .github/workflows/           flag-server.yml (deploy), flag-client-release.yml (Maven Central)
+├── compose.yaml                 local PostgreSQL 18: docker compose up -d
+├── Dockerfile                   flag-server as a JVM image, for an idle standby on Render
+├── .github/workflows/           flag-server-native.yml (native build + deploy), flag-client-release.yml (Maven Central)
 ├── LICENSE                      MIT
 ├── .env                         DB settings and secrets (git-ignored)
-├── .env.example                 the same keys without values (committed)
+├── .env.example                 the same keys, secrets left blank (committed)
 ├── DECISIONS.md                 why each choice was made
-├── docs/demo.gif                the README's demo: switch a flag, the sample app follows
+├── docs/                        the README's demo GIFs (light and dark) and this page
 ├── README.md
 │
 ├── flag-server/
-│   ├── pom.xml
-│   └── src/main/
-│       ├── java/com/featureflags/server/
+│   ├── pom.xml                  adds GraalVM's native-maven-plugin
+│   └── src/
+│       ├── main/java/com/featureflags/server/
 │       │   ├── FlagServerApplication.java
-│       │   ├── auth/            AuthController, AuthService, AuthDto, JwtService, SecurityConfig, User, UserRepository
+│       │   ├── auth/            AuthController, AuthService, AuthDto, JwtService, LoginLimiter, SecurityConfig, User, UserRepository
 │       │   ├── project/         Project, ProjectController, ProjectService, ProjectRepository, ProjectDto, Environment (enum: DEV, PROD)
 │       │   ├── flag/            Flag, FlagConfig, Rule, FlagController, FlagService, FlagRepository, FlagDto, FlagChangedEvent
 │       │   ├── apikey/          ApiKey, ApiKeyController, ApiKeyService, ApiKeyRepository, ApiKeyDto, ApiKeyFilter, ApiKeyRevokedEvent
 │       │   ├── sdk/             SdkController (flags + stream), SnapshotService, SseBroadcaster, SdkDto
+│       │   ├── ratelimit/       RateLimiter, TokenBucket, GlobalRateLimitFilter, TooManyRequestsException
 │       │   └── common/          GlobalExceptionHandler
-│       └── resources/
-│           ├── application.yaml settings; values come from .env
-│           └── db/migration/    V1__create_users.sql … V11__touch_flag_on_config_change.sql
+│       ├── main/resources/
+│       │   ├── application.yaml settings; values come from .env
+│       │   └── db/migration/    V1__create_users.sql … V11__touch_flag_on_config_change.sql
+│       └── test/                tests for the login and rate limits, and a Spring context test
 │
 ├── flag-client/
 │   ├── pom.xml                  its own version; Spring Boot is an optional dependency
@@ -304,17 +291,17 @@ li{margin-bottom:6px}
 <table class="stack">
 <thead><tr><th>Request</th><th>Does</th></tr></thead>
 <tbody>
-<tr><td><code>POST /api/auth/register</code></td><td>Create an account</td></tr>
-<tr><td><code>POST /api/auth/login</code></td><td>Returns a JWT</td></tr>
+<tr><td><code>POST /api/auth/register</code></td><td>Create an account; returns a JWT</td></tr>
+<tr><td><code>POST /api/auth/login</code></td><td>Returns a JWT, valid for 1 hour</td></tr>
 <tr><td><code>GET /api/me</code></td><td>Who the token belongs to</td></tr>
-<tr><td><code>PUT /api/me/password</code></td><td>Change your password</td></tr>
+<tr><td><code>PUT /api/me/password</code></td><td>Change the account's password</td></tr>
 <tr><td><code>GET, POST /api/projects</code></td><td>List or create projects</td></tr>
-<tr><td><code>GET /api/projects/{id}</code></td><td>One of your projects</td></tr>
+<tr><td><code>GET /api/projects/{id}</code></td><td>One project the caller owns</td></tr>
 <tr><td><code>GET, POST /api/projects/{id}/flags</code></td><td>List or create flags (new flags are off in DEV and PROD)</td></tr>
 <tr><td><code>PUT …/flags/{flagId}/environments/{env}</code></td><td>Switch on or off (env = DEV or PROD)</td></tr>
 <tr><td><code>PUT …/flags/{flagId}/environments/{env}/rules</code></td><td>Replace that environment's rules</td></tr>
 <tr><td><code>GET, POST /api/projects/{id}/api-keys</code></td><td>List keys, or create one for DEV or PROD (shown once)</td></tr>
-<tr><td><code>DELETE /api/projects/{id}/api-keys/{keyId}</code></td><td>Revoke a key</td></tr>
+<tr><td><code>DELETE /api/projects/{id}/api-keys/{keyId}</code></td><td>Revoke a key and close its open streams</td></tr>
 </tbody>
 </table>
 </div>
@@ -343,6 +330,7 @@ li{margin-bottom:6px}
 </div>
 </div>
 </div>
+<p style="margin-top:16px">Every request passes a rate limit before any login check: 20 a second per client IP with bursts of 40, and 100 a second for the whole server with bursts of 200. Logins have limits of their own: after 5 wrong passwords, an email is blocked until 15 minutes after the first one, and the server takes at most 8 logins and sign-ups a second. The counters live in memory. Over a limit, the answer is <code>429</code> with <code>Retry-After</code>.</p>
 </div>
 </section>
 
@@ -365,7 +353,7 @@ li{margin-bottom:6px}
 <li><code>flag-client</code> reads <code>flags.api-key</code>. The server address comes from <code>flags.server-url</code> or <code>FLAG_SERVER_URL</code>, and is the hosted server otherwise.</li>
 <li>It calls <code>GET /sdk/v1/flags</code> and keeps the flags in memory.</li>
 <li>It opens the SSE stream for instant changes and still polls every 30 seconds as a safety net. A dropped stream, or one silent for 60 s, reconnects after 5 s.</li>
-<li>If the server is unreachable, it keeps the last flags. An unknown flag is off.</li>
+<li>If the server is unreachable, it keeps the last flags. If the server refuses the key, it stops asking and keeps the last flags until the app restarts. An unknown flag is off.</li>
 </ol>
 </div>
 <div>
@@ -384,7 +372,7 @@ li{margin-bottom:6px}
 
 <section class="band pl" id="rules">
 <div class="in">
-<h2>Rules: version 1 has four kinds</h2>
+<h2>Rules: four kinds</h2>
 <div class="cols">
 <div>
 <table class="stack">
@@ -403,6 +391,7 @@ li{margin-bottom:6px}
 <pre id="use"># sample-client-app: application.yaml
 flags:
   api-key: ${FLAGS_API_KEY:}
+  server-url: ${FLAG_SERVER_URL:}
 
 // CheckoutService.java
 FlagContext context = new FlagContext(userId, Map.of("country", country));
@@ -415,107 +404,28 @@ return newCheckout ? "new" : "old";</pre>
 </div>
 </section>
 
-<section class="band" id="dev">
+<section class="band" id="running">
 <div class="in">
-<h2>Dependencies always in Docker; your app only when you ship</h2>
+<h2>Local setup and live deployment</h2>
 <table class="stack">
-<thead><tr><th>When</th><th>In Docker</th><th>How you start it</th></tr></thead>
+<thead><tr><th>Part</th><th>Locally</th><th>Live</th></tr></thead>
 <tbody>
-<tr><td>Daily development</td><td>PostgreSQL</td><td>Start them yourself from the terminal (<code>docker compose up -d</code>), then press Run in IntelliJ. DevTools restarts the app in about 2 seconds after a change.</td></tr>
-<tr><td>Dashboard</td><td>Nothing</td><td><code>npm run dev</code> on your Mac</td></tr>
-<tr><td>Production</td><td><code>flag-server</code>'s image</td><td>Render builds the root <code>Dockerfile</code> when GitHub Actions calls its deploy hook</td></tr>
+<tr><td><code>flag-server</code></td><td>Port 8091, started from IntelliJ or with <code>./mvnw -pl flag-server spring-boot:run</code>. DevTools restarts it after a code change.</td><td>GraalVM native binary on an Oracle Cloud Always Free VM (1 GB RAM), running as a systemd service on <code>localhost:8091</code>. Caddy serves it over HTTPS on ports 443 and 8081, with a Let's Encrypt certificate for the VM's IP address.</td></tr>
+<tr><td>PostgreSQL</td><td>PostgreSQL 18 in Docker, started with <code>docker compose up -d</code></td><td>On the same VM, in its own database</td></tr>
+<tr><td><code>dashboard</code></td><td><code>npm run dev</code> on port 3000; forwards <code>/api/**</code> to <code>http://localhost:8091</code></td><td>Vercel; forwards <code>/api/**</code> to the VM</td></tr>
+<tr><td><code>sample-client-app</code></td><td>Port 8081; reaches <code>flag-server</code> at <code>http://localhost:8091</code></td><td>Not deployed</td></tr>
 </tbody>
 </table>
-<p style="margin-top:16px">Containers and volumes all get names: <code>feature-flags-dev-postgres</code> with volume <code>feature-flags-dev-postgres-data</code>. flag-server runs on port 8080 and sample-client-app on 8081. Flyway runs new migrations each time <code>flag-server</code> starts, and <code>spring.jpa.hibernate.ddl-auto=validate</code> stops the app if the entities don't match the tables. To look at the database, use IntelliJ's Database tab if your edition has it, or DBeaver (free).</p>
-</div>
-</section>
-
-<section class="band pl" id="plan">
-<div class="in">
-<h2>15-day plan: you write the parts interviewers ask about</h2>
-<p><span class="tag you">You</span> you write it, with my guidance <span class="tag mix">Mixed</span> we share it <span class="tag">Me</span> I generate it, you review it. Commit yourself at the end of each working piece.</p>
-<div class="plan" id="planrows"></div>
-<div class="scale"><div></div><div></div><div><span>Day 1</span><span>Day 8</span><span>Day 15</span></div></div>
-</div>
-</section>
-
-<section class="band" id="decisions">
-<div class="in">
-<h2>Decisions to explain in DECISIONS.md, in your own words</h2>
-<div class="dec" id="decrows"></div>
-</div>
-</section>
-
-<section class="band pl" id="later">
-<div class="in">
-<h2>Later, once version 1 works</h2>
-<div class="cols">
-<ul>
-<li>Swagger UI (springdoc) for a browsable API</li>
-<li>Tests, then a test step in GitHub Actions before each deploy</li>
-<li><code>compose.full.yaml</code>: everything in Docker for a one-command demo</li>
-<li>Scale out: a second server copy with Redis pub/sub, and a Redis cache for API keys and flags</li>
-<li>Project members and roles (owner, editor, viewer)</li>
-<li>Audit log: who changed which flag, and when</li>
-<li>Monitoring with Actuator and Prometheus</li>
-</ul>
-<ul>
-<li>OpenFeature provider for <code>flag-client</code></li>
-<li>Segments, scheduled flags and A/B variants</li>
-<li>Usage tracking that flags stale flags</li>
-<li>Keeping the free server and database awake during the day</li>
-</ul>
-</div>
+<p style="margin-top:16px">A push to <code>main</code> that changes <code>flag-server/**</code>, <code>pom.xml</code> or <code>.mvn/**</code> runs <code>flag-server-native.yml</code> in GitHub Actions. It compiles the native binary with GraalVM on Ubuntu 24.04, which has the same glibc as the VM, and copies it to the VM. An install script there swaps the binary in, restarts the service and puts the previous binary back if the new one doesn't answer. A push to <code>main</code> that changes <code>flag-client/**</code> runs <code>flag-client-release.yml</code>, which publishes <code>flag-client</code> to Maven Central when that version isn't there yet.</p>
+<p>Locally, one git-ignored <code>.env</code>, copied from <code>.env.example</code>, is read by both Compose and Spring. The PostgreSQL container is <code>feature-flags-dev-postgres</code>, with the named volume <code>feature-flags-dev-postgres-data</code>. Flyway runs new migrations each time <code>flag-server</code> starts, and <code>spring.jpa.hibernate.ddl-auto=validate</code> stops the app if the entities don't match the tables.</p>
 </div>
 </section>
 
 <script>
-{
-const plan=[
-[1,1,'Setup: parent pom, flag-server, compose.yaml (PostgreSQL), Flyway V1. Press Run and it starts.','Me',1],
-[2,1,'Sign up and log in with JWT; global error handling','You',1],
-[3,1,'Projects: create, list, open one (every project has DEV and PROD)','Mixed',1],
-[4,1,'Flags with an on/off switch per environment','Mixed',1],
-[5,1,'Rules stored as JSONB, and the rule evaluator in flag-client','You',1],
-[6,1,'API keys (create, hash, revoke) and GET /sdk/v1/flags','You',1],
-[7,2,'flag-client: download the flags, poll every 30 s, isEnabled() from memory','You',1],
-[9,1,'Spring Boot auto-setup in flag-client; demo-shop uses it','Mixed',1],
-[10,1,'SSE: instant updates, with polling kept as a safety net','You',1],
-[11,2,'Dashboard UI (Next.js + TypeScript), plus change password','Mixed',1],
-[13,2,'Dockerfile for flag-server and the README. Tests are kept outside the repo, done separately','Mixed',1],
-[15,1,'Deploy (Render, Neon, Vercel) and flag-client 0.1.0 on Maven Central, then the demo GIF and DECISIONS.md','You',1]
-];
-const cls={You:'you',Mixed:'mix',Me:''};
-document.getElementById('planrows').innerHTML=plan.map(([s,n,t,w,done])=>{
-const d=n>1?`Day ${s}–${s+n-1}`:`Day ${s}`;
-return `<div class="row"><div class="d">${d}</div><div>${t} <span class="tag ${cls[w]}">${w}</span>${done?' <span class="mut">· done</span>':''}</div><div class="trk" aria-hidden="true"><i style="left:${(s-1)/15*100}%;width:${n/15*100}%"></i></div></div>`;
-}).join('');
-
-const dec=[
-['SSE, with polling as a safety net','SSE brings a change within a second; polling every 30 s covers a dropped stream. SSE instead of WebSocket because data only flows from server to app.'],
-['Push only after the commit','The broadcast runs after the transaction commits, so apps never receive a change that was rolled back.'],
-['Flags checked in the app\'s memory','A network call per check would be slow and would break when the server is down.'],
-['Environments are a fixed list','Every project has DEV and PROD. They have no data of their own, so they are text with a CHECK, not a table.'],
-['flags and flag_configs are separate','What a flag is stays the same everywhere; how it is set differs per environment.'],
-['Rules as JSONB','Rules come in different shapes. One JSONB column avoids a table for every rule type.'],
-['Flyway, with ddl-auto=validate','Every schema change is a reviewed, numbered file. Hibernate only checks, so it never changes the database by surprise.'],
-['API keys stored as hashes','A database leak doesn\'t leak working keys. Each key can be revoked on its own.'],
-['One server, no Redis','A single instance pushes to every stream itself. To scale out, add Redis pub/sub so every copy hears flag changes; the broadcaster already has one entry point for that.'],
-['App in IntelliJ, dependencies in Docker','Java must compile before it runs, so IntelliJ plus DevTools gives the fastest loop.'],
-['One .env for Compose and Spring','Every value that differs per environment lives in a git-ignored .env. Production sets the same names as real environment variables.'],
-['CRC32 bucket for percentages','The same user always lands in the same bucket, so they don\'t switch between old and new.'],
-['Deploys started by GitHub Actions','Render\'s auto-deploy is off. A workflow that only runs when server files change calls Render\'s deploy hook, so a dashboard or client change never rebuilds the server.'],
-['Client released by changing its version','The release workflow publishes flag-client only when Maven Central doesn\'t have that version yet. Releases are signed with GPG and can never be replaced.'],
-['flag-client built for Java 21','It\'s a library: Java 21 lets most current Spring Boot apps use it, while the server stays on Java 25.'],
-['Render and Neon in Singapore','The closest region to India that both offer, and the server and its database sit next to each other.']
-];
-document.getElementById('decrows').innerHTML=dec.map(([h,t])=>`<div><b>${h}</b><span class="mut">${t}</span></div>`).join('');
-
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
 try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
 setTimeout(()=>{b.textContent='Copy'},1600);
 }));
-}
 </script>
 </body>
 </html>

@@ -84,4 +84,4 @@ You'll need Java 25, Node.js 24 with npm, and Docker Compose. Run these commands
    npm --prefix dashboard run dev
    ```
 
-To try the sample app, create `new-checkout` and a DEV key in the local dashboard. Set `FLAGS_API_KEY` to that key and `FLAG_SERVER_URL=http://localhost:8080` in `.env`. Run `SampleClientApplication` in IntelliJ. Open [sample checkout](http://localhost:8081/api/checkout?userId=42&country=IN), turn on DEV and refresh. The checkout changes from `old` to `new`.
+To try the sample app, create `new-checkout` and a DEV key in the local dashboard. Set `FLAGS_API_KEY` to that key and `FLAG_SERVER_URL=http://localhost:8091` in `.env`. Run `SampleClientApplication` in IntelliJ. Open [sample checkout](http://localhost:8081/api/checkout?userId=42&country=IN), turn on DEV and refresh. The checkout changes from `old` to `new`.
