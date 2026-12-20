@@ -25,7 +25,8 @@ export function saveToken(token: string) {
 // The reason tells the login page what to say: the session ended, maybe in the middle of a change.
 export function logout(reason?: "expired" | "unsaved") {
   localStorage.removeItem(TOKEN_KEY);
-  window.location.replace(reason ? `/login?${reason}` : "/login");
+  const next = encodeURIComponent(window.location.pathname);
+  window.location.replace(reason ? `/login?${reason}&next=${next}` : "/login");
 }
 
 type Options = {
@@ -49,6 +50,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      // a request lost on the way never gets an answer, so give up and show the error instead of waiting forever
+      signal: AbortSignal.timeout(30_000),
     });
   } catch {
     throw new ApiError(0, UNREACHABLE);
