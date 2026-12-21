@@ -6,6 +6,8 @@ Turn features on or off in a running Java app without redeploying. Each flag has
   <img src="docs/demo-desktop.gif" width="75.49%" alt="On the live site in a desktop browser, the demo user logs in, opens Acme Shop and switches new-checkout off and back on in DEV. A running Java app using flag-client, on the right, changes from the new checkout to the old one and back within a second, without a restart."><img src="docs/demo-mobile.gif" width="23.41%" alt="The same steps on the live site in a phone browser, in step with the desktop recording.">
 </p>
 
+For the architecture, database, API and main flows, open [docs/platform.html](docs/platform.html) in a browser. [DECISIONS.md](DECISIONS.md) explains why each choice was made.
+
 ## Try your first flag
 
 1. Sign up in the [dashboard](https://feature-flags-by-yuvraj.vercel.app) and create a project.
@@ -84,3 +86,12 @@ You'll need Java 25, Node.js 24 with npm, and Docker Compose. Run these commands
    ```
 
 To try the sample app, create `new-checkout` and a DEV key in the local dashboard. Set `FLAGS_API_KEY` to that key and `FLAG_SERVER_URL=http://localhost:8091` in `.env`. Run `SampleClientApplication` in IntelliJ. Open [sample checkout](http://localhost:8081/api/checkout?userId=42&country=IN), turn on DEV and refresh. The checkout changes from `old` to `new`.
+
+## Tests
+
+```sh
+docker compose up -d
+./mvnw test
+```
+
+Create `.env` first (step 1 of Run locally). The test that loads the whole Spring context needs the PostgreSQL from Compose; the others are plain unit tests.

@@ -50,7 +50,7 @@ One instance pushes to every open stream itself. Running more copies would need 
 Every value that differs between machines lives in a git-ignored `.env` that both `compose.yaml` and Spring Boot read. Production sets the same names as real environment variables, so there's no separate production config.
 
 ## Oracle VM and Vercel
-All free. The server runs as a GraalVM native binary on an Oracle Cloud Always Free VM in Mumbai (1 GB RAM), next to its Postgres, and uses about 70 MB. Caddy in front serves HTTPS on the bare IP with a 6-day Let's Encrypt IP certificate that it renews itself. Nothing sleeps, unlike the first setup on Render and Neon in Singapore, where the first request after a quiet spell took up to a minute; those are kept idle as a standby. The dashboard stays on Vercel and proxies `/api/*` to the VM.
+All free. The server runs as a GraalVM native binary on an Oracle Cloud Always Free VM in Mumbai (1 GB RAM), next to its Postgres, and uses about 120 MB with its heap capped at 128 MB. Caddy in front serves HTTPS on the bare IP with a 6-day Let's Encrypt IP certificate that it renews itself. Nothing sleeps, unlike the first setup on Render and Neon in Singapore, where the first request after a quiet spell took up to a minute; those are kept idle as a standby. The dashboard stays on Vercel and proxies `/api/*` to the VM.
 
 ## Deploys started by GitHub Actions
 A workflow that only runs when server files change (`flag-server/**`, `pom.xml`, `.mvn/**`) builds the native binary on Ubuntu 24.04, the same glibc as the VM, and pipes it over SSH to an install script there. The script restarts flag-server and puts the previous binary back if the new one doesn't answer within 30 seconds. A dashboard or README change never rebuilds the server.
