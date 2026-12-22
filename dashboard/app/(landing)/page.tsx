@@ -58,7 +58,7 @@ export default function LandingPage() {
             feature-flags
           </span>
           <nav className={styles.nav} aria-label="Site">
-            <a href={REPO} className={styles.code}>
+            <a href={REPO} target="_blank" rel="noopener" className={styles.code}>
               View the code
             </a>
             <Link href="/login" className={styles.login}>
@@ -105,7 +105,7 @@ export default function LandingPage() {
               <code>{CODE}</code>
             </pre>
             <p>
-              Add <a href="https://central.sonatype.com/artifact/io.github.xyuvrajx/flag-client">flag-client from Maven Central</a>, give it a key, and check flags like this. Spring Boot starts and stops it for you.
+              Add <a href="https://central.sonatype.com/artifact/io.github.xyuvrajx/flag-client" target="_blank" rel="noopener">flag-client from Maven Central</a>, give it a key, and check flags like this. Spring Boot starts and stops it for you.
             </p>
           </div>
         </div>
@@ -145,11 +145,11 @@ export default function LandingPage() {
         <Actions />
         <div className={styles.credits}>
           <p>
-            Built by <a href="https://yuvraj-chaudhari.vercel.app">Yuvraj Chaudhari</a>
+            Built by <a href="https://yuvraj-chaudhari.vercel.app" target="_blank" rel="noopener">Yuvraj Chaudhari</a>
           </p>
           <p>
-            <a href={REPO}>Code on GitHub</a>
-            <a href="https://payments-by-yuvraj.vercel.app">Payments, another project</a>
+            <a href={REPO} target="_blank" rel="noopener">Code on GitHub</a>
+            <a href="https://payments-by-yuvraj.vercel.app" target="_blank" rel="noopener">Payments, another project</a>
           </p>
         </div>
       </footer>
