@@ -37,6 +37,9 @@ Logins get tighter limits. After 5 wrong passwords for an email, that email can'
 
 Over any limit the answer is 429 with `Retry-After`. The counters live in memory, which is fine with one server; a restart clears them.
 
+## A new demo account for each visitor
+"Try the demo" makes a real account with one project, so visitors can switch anything without seeing each other's changes. It goes through the same services as everything else. Its address ends in `@demo.invalid`, a domain that can never exist, and that's how the dashboard knows it's a demo; there's no extra column. It has no password, so it ends with its first login token, after an hour. New demos share one limit, 6 a minute with bursts of 30, because all visitors reach the server from Vercel's machines.
+
 ## API keys stored as hashes
 A key is `ff_dev_` or `ff_prod_` plus 32 random bytes. The server shows it once and stores only its SHA-256 hash, so a database leak doesn't leak working keys, and each key can be revoked on its own. SHA-256 instead of BCrypt because the keys are already random and long, and every SDK request has to check one fast.
 

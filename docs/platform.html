@@ -170,7 +170,7 @@ li{margin-bottom:6px}
 <tr><td>Server binary</td><td>GraalVM native image of <code>flag-server</code></td><td>Starts fast and needs little memory on a 1 GB VM</td></tr>
 <tr><td>Hosting</td><td>Oracle Cloud Always Free VM (server and PostgreSQL, behind Caddy), Vercel (dashboard), Maven Central (client)</td><td>All free, and the server never sleeps when idle</td></tr>
 <tr><td>CI/CD</td><td>GitHub Actions: one workflow builds the native binary and deploys it to the VM when server files change, one publishes <code>flag-client</code> when its version is new</td><td>The server and the client each rebuild only when their own files change</td></tr>
-<tr><td>Tests</td><td>JUnit, Mockito and AssertJ</td><td>Unit tests for the login and rate limits, plus one that loads the whole Spring context against the local PostgreSQL</td></tr>
+<tr><td>Tests</td><td>JUnit, Mockito and AssertJ</td><td>Unit tests for the login and rate limits, plus tests of the demo accounts and the whole Spring context against the local PostgreSQL</td></tr>
 </tbody>
 </table>
 <p class="mut" style="margin-top:12px">Left out on purpose: a second server copy and Redis, custom annotations (apps call <code>flagClient.isEnabled()</code>), project members and roles, and monitoring.</p>
@@ -204,12 +204,13 @@ li{margin-bottom:6px}
 │       │   ├── flag/            Flag, FlagConfig, Rule, FlagController, FlagService, FlagRepository, FlagDto, FlagChangedEvent
 │       │   ├── apikey/          ApiKey, ApiKeyController, ApiKeyService, ApiKeyRepository, ApiKeyDto, ApiKeyFilter, ApiKeyRevokedEvent
 │       │   ├── sdk/             SdkController (flags + stream), SnapshotService, SseBroadcaster, SdkDto
+│       │   ├── demo/            DemoController, DemoService (a new account for each visitor)
 │       │   ├── ratelimit/       RateLimiter, TokenBucket, GlobalRateLimitFilter, TooManyRequestsException
 │       │   └── common/          GlobalExceptionHandler
 │       ├── main/resources/
 │       │   ├── application.yaml settings; values come from .env
 │       │   └── db/migration/    V1__create_users.sql … V11__touch_flag_on_config_change.sql
-│       └── test/                tests for the login and rate limits, and a Spring context test
+│       └── test/                tests for the login and rate limits, demo accounts, and a Spring context test
 │
 ├── flag-client/
 │   ├── pom.xml                  its own version; Spring Boot is an optional dependency
@@ -235,7 +236,8 @@ li{margin-bottom:6px}
 └── dashboard/                   Next.js, npm, not Maven
     ├── package.json
     ├── next.config.ts           forwards /api/** to flag-server
-    ├── app/                     login/, projects/, projects/[id]/ (flags, RulesEditor, ApiKeys), account/
+    ├── app/                     (landing)/ (the public home page), (auth)/ (login, signup),
+    │                            projects/, projects/[id]/ (flags, RulesEditor, ApiKeys), account/
     └── lib/                     api.ts, types.ts, keyboard.ts</pre>
 </div>
 </div>
@@ -293,6 +295,7 @@ li{margin-bottom:6px}
 <tbody>
 <tr><td><code>POST /api/auth/register</code></td><td>Create an account; returns a JWT</td></tr>
 <tr><td><code>POST /api/auth/login</code></td><td>Returns a JWT, valid for 1 hour</td></tr>
+<tr><td><code>POST /api/auth/demo</code></td><td>A new demo account with one project and five flags; returns a JWT</td></tr>
 <tr><td><code>GET /api/me</code></td><td>Who the token belongs to</td></tr>
 <tr><td><code>PUT /api/me/password</code></td><td>Change the account's password</td></tr>
 <tr><td><code>GET, POST /api/projects</code></td><td>List or create projects</td></tr>
