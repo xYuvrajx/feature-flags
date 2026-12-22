@@ -1,3 +1,40 @@
+/* The one yellow highlight, in light and dark */
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111111;
+  background: var(--yel);
+}
+
+.demo > * {
+  padding: 9px 0;
+}
+
+.demo a {
+  font-weight: 600;
+}
+
+.demo a:focus-visible {
+  outline-color: #111111;
+}
+
+/* Two short lines on phones */
+@media (max-width: 479px) {
+  .demo span {
+    padding-bottom: 0;
+  }
+
+  .demo a {
+    padding-top: 2px;
+  }
+}
+
 .topbar {
   border-bottom: 1px solid var(--rule);
 }

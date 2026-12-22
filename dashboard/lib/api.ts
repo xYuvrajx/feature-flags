@@ -1,5 +1,8 @@
 export const TOKEN_KEY = "token";
 
+// Every demo account has an address like this, set in flag-server's DemoService
+export const DEMO_EMAIL = "@demo.invalid";
+
 const UNREACHABLE = "Can't reach the server. Check your connection and try again.";
 
 export class ApiError extends Error {
@@ -22,11 +25,9 @@ export function saveToken(token: string) {
 }
 
 // replace() keeps the logged-in page out of history, so Back doesn't bounce off the login page.
-// The reason tells the login page what to say: the session ended, maybe in the middle of a change.
-export function logout(reason?: "expired" | "unsaved") {
+export function logout(to = "/login") {
   localStorage.removeItem(TOKEN_KEY);
-  const next = encodeURIComponent(window.location.pathname);
-  window.location.replace(reason ? `/login?${reason}&next=${next}` : "/login");
+  window.location.replace(to);
 }
 
 type Options = {
@@ -58,7 +59,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
 
   if (response.status === 401 && !isAuthCall) {
-    logout(method === "GET" ? "expired" : "unsaved");
+    // The reason tells the login page what to say: the session ended, maybe in the middle of a change
+    logout(`/login?${method === "GET" ? "expired" : "unsaved"}&next=${encodeURIComponent(window.location.pathname)}`);
     // The browser is already leaving for the login page; an error here would only flash on this one
     return new Promise<T>(() => {});
   }

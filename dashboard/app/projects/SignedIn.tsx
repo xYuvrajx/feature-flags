@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { api, hasToken, logout, TOKEN_KEY } from "@/lib/api";
+import { api, DEMO_EMAIL, hasToken, logout, TOKEN_KEY } from "@/lib/api";
 import type { User } from "@/lib/types";
 import styles from "./SignedIn.module.css";
 
@@ -14,10 +14,13 @@ export default function SignedIn({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const isDemo = user?.email.endsWith(DEMO_EMAIL) ?? false;
 
   useEffect(() => {
     if (!hasToken()) {
-      router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+      // Login goes to /projects anyway, so leave it out of the address
+      const { pathname: page } = window.location;
+      router.replace(page === "/projects" ? "/login" : `/login?next=${encodeURIComponent(page)}`);
       return;
     }
     setReady(true);
@@ -38,6 +41,14 @@ export default function SignedIn({ children }: { children: ReactNode }) {
 
   return (
     <UserContext value={user}>
+      {isDemo && (
+        <p className={styles.demo}>
+          <span>Demo account: change anything you like</span>
+          <a href="/signup" onClick={signUp}>
+            Create your own account
+          </a>
+        </p>
+      )}
       <header className={styles.topbar}>
         <div className={styles.row}>
           <Link href="/projects" className="wordmark">
@@ -46,15 +57,18 @@ export default function SignedIn({ children }: { children: ReactNode }) {
           </Link>
           {ready && (
             <div className={styles.account}>
-              {user && (
-                <span className={styles.email} title={user.email}>
-                  {user.email}
-                </span>
+              {user && !isDemo && (
+                <>
+                  <span className={styles.email} title={user.email}>
+                    {user.email}
+                  </span>
+                  <Link href="/account" className={styles.navLink} aria-current={pathname === "/account" ? "page" : undefined}>
+                    Account
+                  </Link>
+                </>
               )}
-              <Link href="/account" className={styles.navLink} aria-current={pathname === "/account" ? "page" : undefined}>
-                Account
-              </Link>
-              <button type="button" className={`link ${styles.navLink}`} onClick={() => logout()}>
+              {/* A demo account can't be logged in to again, so it leaves by the front page */}
+              <button type="button" className={`link ${styles.navLink}`} onClick={() => logout(isDemo ? "/" : "/login")}>
                 Log out
               </button>
             </div>
@@ -64,4 +78,10 @@ export default function SignedIn({ children }: { children: ReactNode }) {
       {ready && children}
     </UserContext>
   );
+}
+
+// /signup sends logged-in people to their projects, so leave the demo first
+function signUp(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+  logout("/signup");
 }

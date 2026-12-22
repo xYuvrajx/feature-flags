@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, ApiError, hasToken, saveToken } from "@/lib/api";
 import { ignoreHeldEnter } from "@/lib/keyboard";
+import DemoButton from "../DemoButton";
 import PasswordInput from "../PasswordInput";
-import styles from "./page.module.css";
+import styles from "./AuthPage.module.css";
 
-type Mode = "login" | "register";
+type Mode = "login" | "signup";
 
 const exampleFlags = [
   { key: "new-checkout", dev: true, prod: true },
@@ -21,26 +23,35 @@ function nextPage() {
   return next.startsWith("/projects") || next.startsWith("/account") ? next : "/projects";
 }
 
-export default function LoginPage() {
+export default function AuthPage({ mode }: { mode: Mode }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [next, setNext] = useState("/projects");
+  const form = useRef<HTMLFormElement>(null);
   const isLogin = mode === "login";
+  const otherPage = (isLogin ? "/signup" : "/login") + (next === "/projects" ? "" : `?next=${encodeURIComponent(next)}`);
 
   useEffect(() => {
     if (hasToken()) {
       router.replace(nextPage());
       return;
     }
+    setNext(nextPage());
     const params = new URLSearchParams(window.location.search);
     if (params.has("unsaved")) setNotice("Your session ended before your last change was saved. Log in and make it again.");
-    else if (params.has("expired")) setNotice("Your session has ended. Please log in again.");
+    else if (params.has("expired")) setNotice("Your session has ended. Log in again, or start a new demo.");
   }, [router]);
+
+  // On touch screens this would open the keyboard over the page
+  useEffect(() => {
+    const typing = document.activeElement instanceof HTMLInputElement;
+    if (!typing && matchMedia("(pointer: fine)").matches) form.current?.querySelector("input")?.focus();
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,7 +63,7 @@ export default function LoginPage() {
 
     // On success busy stays on until the next page replaces this one, so a second click can't send it again
     try {
-      const response = await api<{ token: string }>(`/auth/${mode}`, { method: "POST", body: { email, password } });
+      const response = await api<{ token: string }>(isLogin ? "/auth/login" : "/auth/register", { method: "POST", body: { email, password } });
       saveToken(response.token);
       router.replace(nextPage());
     } catch (e) {
@@ -64,22 +75,13 @@ export default function LoginPage() {
     }
   }
 
-  // The second click of a double-click would switch straight back
-  function switchMode(event: MouseEvent) {
-    if (busy || event.detail > 1) return;
-    setMode(isLogin ? "register" : "login");
-    setNotice("");
-    setError("");
-    setFieldErrors({});
-  }
-
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-mode={mode}>
       <section className={styles.brand}>
-        <h1 className="wordmark">
+        <Link href="/" className="wordmark">
           <span className="toggle-glyph" />
           feature-flags
-        </h1>
+        </Link>
 
         <p className={styles.tagline}>Ship it dark. Switch it on when you&apos;re ready.</p>
 
@@ -106,16 +108,16 @@ export default function LoginPage() {
       </section>
 
       <section className={styles.formSide}>
-        <form className={`stack ${styles.form}`} onSubmit={handleSubmit} onKeyDown={ignoreHeldEnter}>
+        <form ref={form} className={`stack ${styles.form}`} onSubmit={handleSubmit} onKeyDown={ignoreHeldEnter}>
           <div>
-            <h2>{isLogin ? "Log in" : "Create an account"}</h2>
-            <p className={styles.hint}>
-              {isLogin ? "Manage your projects, flags and API keys." : "One account can own as many projects as you need."}
-            </p>
-            {/* Up here, not under the button: switching to sign-up grows the form, which would move Create account under the pointer */}
-            <button type="button" className="link" aria-disabled={busy} onClick={switchMode}>
-              {isLogin ? "No account yet? Sign up" : "Already have an account? Log in"}
-            </button>
+            <h1>{isLogin ? "Log in" : "Create an account"}</h1>
+            {isLogin ? (
+              <p className={styles.hint}>Manage your projects, flags and API keys.</p>
+            ) : (
+              <p className={styles.hint}>
+                Already have one? <Link href={otherPage}>Log in</Link>
+              </p>
+            )}
             {notice && (
               <p className={styles.notice} role="status">
                 {notice}
@@ -133,7 +135,6 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               maxLength={255}
-              autoFocus
               aria-invalid={!!fieldErrors.email}
               aria-describedby={fieldErrors.email ? "email-error" : undefined}
             />
@@ -175,8 +176,18 @@ export default function LoginPage() {
           )}
 
           <button type="submit" aria-disabled={busy}>
-            {isLogin ? "Log in" : "Create account"}
+            {isLogin ? (busy ? "Logging in…" : "Log in") : busy ? "Creating…" : "Create account"}
           </button>
+
+          {isLogin && (
+            <div className={styles.newHere}>
+              <p>New here?</p>
+              <Link href={otherPage} className={styles.signup}>
+                Create account
+              </Link>
+              <DemoButton className="secondary" />
+            </div>
+          )}
         </form>
       </section>
     </main>

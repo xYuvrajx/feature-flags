@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { api, ApiError, TOKEN_KEY } from "@/lib/api";
 import { ignoreHeldEnter } from "@/lib/keyboard";
 import { ENVIRONMENTS, type Environment, type Flag, type Project } from "@/lib/types";
+import Switch from "../../Switch";
 import ApiKeys from "./ApiKeys";
 import RulesEditor from "./RulesEditor";
 import styles from "./page.module.css";
@@ -366,29 +367,4 @@ export default function ProjectPage() {
 function ruleLabel(count: number) {
   if (count === 0) return "Add rules";
   return count === 1 ? "1 rule" : `${count} rules`;
-}
-
-type SwitchProps = {
-  on: boolean;
-  label: string;
-  busy: boolean;
-  onChange: (on: boolean) => void;
-};
-
-// aria-disabled instead of disabled: a disabled button drops keyboard focus
-function Switch({ on, label, busy, onChange }: SwitchProps) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      aria-disabled={busy}
-      className={styles.switch}
-      onClick={() => {
-        if (!busy) onChange(!on);
-      }}
-      onKeyDown={ignoreHeldEnter}
-    />
-  );
 }

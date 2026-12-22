@@ -2,6 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: none;
   margin: 0;
   padding: 0;
@@ -133,18 +134,65 @@
   text-wrap: balance;
 }
 
-.form button:global(.link) {
-  position: relative;
-  margin-top: 8px;
-  white-space: normal;
-  text-align: left;
+.form h1 {
+  font-size: clamp(24px, 2.4vw, 28px);
+  font-weight: 600;
+  line-height: 1.15;
 }
 
-/* A 44 px tap area that doesn't move the text */
-.form button:global(.link)::after {
+/* A finger-sized target that doesn't move the text */
+.hint a {
+  padding: 10px 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.newHere {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+
+/* A line on each side of the words */
+.newHere p:first-child {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.newHere p:first-child::before,
+.newHere p:first-child::after {
   content: "";
-  position: absolute;
-  inset: -10px 0;
+  flex: 1;
+  border-top: 1px solid var(--plane);
+}
+
+.newHere button,
+.signup {
+  padding: 10px 8px;
+}
+
+/* A link that matches button.secondary */
+.signup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid var(--field-border);
+}
+
+@media (hover: hover) {
+  .signup:hover {
+    background: var(--plane);
+  }
 }
 
 /* Phones on their side: keep the tagline up by the logo, level with the form */
@@ -159,24 +207,52 @@
   }
 }
 
-/* One column: the logo, tagline and form share the form's width and left edge */
+/* One column: the grey top holds the logo, the tagline and, at login, a few flags */
 @media (max-width: 820px) {
   .page {
     grid-template-columns: minmax(0, 1fr);
-    align-content: start;
+    grid-template-rows: auto 1fr;
   }
 
   .brand,
   .formSide {
-    padding: 32px max(24px, (100% - 360px) / 2);
+    padding: 24px max(20px, (100% - 420px) / 2);
   }
 
   .brand {
-    gap: 24px;
+    gap: 20px;
   }
 
-  .board,
-  .figs {
+  .tagline {
+    font-size: clamp(27px, 8vw, 40px);
+  }
+
+  .formSide {
+    align-items: flex-start;
+    padding-block: 28px;
+  }
+
+  .form {
+    max-width: none;
+  }
+
+  .form input,
+  .form button[type="submit"],
+  .newHere button,
+  .signup {
+    min-height: 50px;
+  }
+
+  .figs,
+  .page[data-mode="signup"] .board,
+  .page[data-mode="login"] .hint {
+    display: none;
+  }
+}
+
+/* Short phones: the form comes first */
+@media (max-width: 820px) and (max-height: 599px) {
+  .board {
     display: none;
   }
 }
