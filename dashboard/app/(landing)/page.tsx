@@ -88,8 +88,8 @@ export default function LandingPage() {
           <dd>when an app checks a flag</dd>
         </div>
         <div>
-          <dt>About 120 MB</dt>
-          <dd>of memory runs the live server</dd>
+          <dt>1% to 100%</dt>
+          <dd>of your users, as fast or slow as you like</dd>
         </div>
       </dl>
 
