@@ -49,4 +49,13 @@ class RateLimiterTest {
 
         assertThatThrownBy(() -> limiter.checkRequest("198.51.100.4")).isInstanceOf(TooManyRequestsException.class);
     }
+
+    @Test
+    void capsNewDemos() {
+        for (int i = 0; i < RateLimiter.DEMO_BURST; i++) limiter.checkDemo();
+        assertThatThrownBy(limiter::checkDemo).isInstanceOf(TooManyRequestsException.class);
+
+        now += Duration.ofSeconds(10).toNanos();
+        assertThatCode(limiter::checkDemo).doesNotThrowAnyException();
+    }
 }
