@@ -189,17 +189,17 @@ li{margin-bottom:6px}
 <div class="code"><button type="button" data-copy="tree">Copy</button>
 <pre id="tree">feature-flags/
 ├── pom.xml                      parent: lists modules, shared versions
-├── compose.yaml                 local PostgreSQL 18: docker compose up -d
+├── compose.yaml                 local PostgreSQL 18: docker compose --env-file flag-server/.env.local up -d
 ├── Dockerfile                   flag-server as a JVM image, for an idle standby on Render
 ├── .github/workflows/           flag-server-native.yml (native build + deploy), flag-client-release.yml (Maven Central)
 ├── LICENSE                      MIT
-├── .env                         DB settings and secrets (git-ignored)
-├── .env.example                 the same keys, secrets left blank (committed)
 ├── docs/                        the README's demo GIFs (desktop and phone) and this page
 ├── README.md
 │
 ├── flag-server/
 │   ├── pom.xml                  adds GraalVM's native-maven-plugin
+│   ├── .env.local               DB settings and secrets (git-ignored)
+│   ├── .env.example             the same keys, secrets left blank (committed)
 │   └── src/
 │       ├── main/java/com/featureflags/server/
 │       │   ├── FlagServerApplication.java
@@ -212,7 +212,7 @@ li{margin-bottom:6px}
 │       │   ├── ratelimit/       RateLimiter, TokenBucket, GlobalRateLimitFilter, TooManyRequestsException
 │       │   └── common/          GlobalExceptionHandler
 │       ├── main/resources/
-│       │   ├── application.yaml settings; values come from .env
+│       │   ├── application.yaml settings; values come from .env.local
 │       │   └── db/migration/    V1__create_users.sql … V11__touch_flag_on_config_change.sql
 │       └── test/                tests for the login and rate limits, demo accounts, and a Spring context test
 │
@@ -233,6 +233,7 @@ li{margin-bottom:6px}
 │
 ├── sample-client-app/
 │   ├── pom.xml                  depends on flag-client
+│   ├── .env.example             its API key and the server address; copied to .env.local
 │   └── src/main/java/com/featureflags/sample/
 │       ├── SampleClientApplication.java
 │       └── CheckoutController.java, CheckoutService.java, CheckoutDto.java   (port 8081)
@@ -418,13 +419,13 @@ return newCheckout ? "new" : "old";</pre>
 <thead><tr><th>Part</th><th>Locally</th><th>Live</th></tr></thead>
 <tbody>
 <tr><td><code>flag-server</code></td><td>Port 8091, started from IntelliJ or with <code>./mvnw -pl flag-server spring-boot:run</code>. DevTools restarts it after a code change.</td><td>GraalVM native binary on an Oracle Cloud Always Free VM (1 GB RAM), running as a systemd service on <code>localhost:8091</code>. Caddy serves it over HTTPS on ports 443 and 8081, with a Let's Encrypt certificate for the VM's IP address.</td></tr>
-<tr><td>PostgreSQL</td><td>PostgreSQL 18 in Docker, started with <code>docker compose up -d</code></td><td>On the same VM, in its own database</td></tr>
+<tr><td>PostgreSQL</td><td>PostgreSQL 18 in Docker, started with <code>docker compose --env-file flag-server/.env.local up -d</code></td><td>On the same VM, in its own database</td></tr>
 <tr><td><code>dashboard</code></td><td><code>npm run dev</code> on port 3000; forwards <code>/api/**</code> to <code>http://localhost:8091</code></td><td>Vercel; forwards <code>/api/**</code> to the VM</td></tr>
 <tr><td><code>sample-client-app</code></td><td>Port 8081; reaches <code>flag-server</code> at <code>http://localhost:8091</code></td><td>Not deployed</td></tr>
 </tbody>
 </table>
 <p style="margin-top:16px">A push to <code>main</code> that changes <code>flag-server/**</code>, <code>pom.xml</code> or <code>.mvn/**</code> runs <code>flag-server-native.yml</code> in GitHub Actions. It compiles the native binary with GraalVM on Ubuntu 24.04, which has the same glibc as the VM, and copies it to the VM. An install script there swaps the binary in, restarts the service and puts the previous binary back if the new one doesn't answer. A push to <code>main</code> that changes <code>flag-client/**</code> runs <code>flag-client-release.yml</code>, which publishes <code>flag-client</code> to Maven Central when that version isn't there yet.</p>
-<p>Locally, one git-ignored <code>.env</code>, copied from <code>.env.example</code>, is read by both Compose and Spring. The PostgreSQL container is <code>feature-flags-dev-postgres</code>, with the named volume <code>feature-flags-dev-postgres-data</code>. Flyway runs new migrations each time <code>flag-server</code> starts, and <code>spring.jpa.hibernate.ddl-auto=validate</code> stops the app if the entities don't match the tables.</p>
+<p>Locally, one git-ignored <code>flag-server/.env.local</code>, copied from <code>flag-server/.env.example</code>, is read by both Compose and Spring. The PostgreSQL container is <code>feature-flags-dev-postgres</code>, with the named volume <code>feature-flags-dev-postgres-data</code>. Flyway runs new migrations each time <code>flag-server</code> starts, and <code>spring.jpa.hibernate.ddl-auto=validate</code> stops the app if the entities don't match the tables.</p>
 </div>
 </section>
 
@@ -438,7 +439,7 @@ return newCheckout ? "new" : "old";</pre>
 </div>
 <div>
 <h3>Postgres in Docker, app in IntelliJ</h3>
-<p class="mut">Postgres runs from <code>compose.yaml</code>, so anyone gets the same database with <code>docker compose up -d</code>. The app runs in IntelliJ because Java has to compile and restart after every change. IntelliJ + DevTools does that in about 2 seconds; inside a container it would be slower and harder to debug.</p>
+<p class="mut">Postgres runs from <code>compose.yaml</code>, so anyone gets the same database with <code>docker compose --env-file flag-server/.env.local up -d</code>. The app runs in IntelliJ because Java has to compile and restart after every change. IntelliJ + DevTools does that in about 2 seconds; inside a container it would be slower and harder to debug.</p>
 </div>
 <div>
 <h3>Maven multi-module</h3>
@@ -495,8 +496,8 @@ return newCheckout ? "new" : "old";</pre>
 <p class="mut">One instance pushes to every open stream itself. Running more copies would need Redis pub/sub so every copy hears each change; the broadcaster already has a single entry point for that.</p>
 </div>
 <div>
-<h3>One .env for Compose and Spring</h3>
-<p class="mut">Every value that differs between machines lives in a git-ignored <code>.env</code> that both <code>compose.yaml</code> and Spring Boot read. Production sets the same names as real environment variables, so there's no separate production config.</p>
+<h3>One env file for Compose and Spring</h3>
+<p class="mut">Every value that differs between machines lives in a git-ignored <code>flag-server/.env.local</code> that both <code>compose.yaml</code> and Spring Boot read. Production sets the same names as real environment variables, so there's no separate production config.</p>
 </div>
 <div>
 <h3>Oracle VM and Vercel</h3>

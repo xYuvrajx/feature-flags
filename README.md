@@ -72,11 +72,11 @@ In a running app, reuse one client. It receives flag updates automatically and c
 
 You'll need Java 25, Node.js 24 with npm, and Docker Compose. Run these commands from the repository root.
 
-1. Copy `.env.example` to `.env` and fill in the database settings. Use `POSTGRES_HOST=localhost` and a random `JWT_SECRET` of at least 32 bytes.
+1. Copy `flag-server/.env.example` to `flag-server/.env.local` and fill in the database settings. Use `POSTGRES_HOST=localhost` and a random `JWT_SECRET` of at least 32 bytes.
 2. Start PostgreSQL and the server.
 
    ```sh
-   docker compose up -d
+   docker compose --env-file flag-server/.env.local up -d
    ./mvnw -pl flag-server spring-boot:run
    ```
 
@@ -87,13 +87,13 @@ You'll need Java 25, Node.js 24 with npm, and Docker Compose. Run these commands
    npm --prefix dashboard run dev
    ```
 
-To try the sample app, create `new-checkout` and a DEV key in the local dashboard. Set `FLAGS_API_KEY` to that key and `FLAG_SERVER_URL=http://localhost:8091` in `.env`. Run `SampleClientApplication` in IntelliJ. Open [sample checkout](http://localhost:8081/api/checkout?userId=42&country=IN), turn on DEV and refresh. The checkout changes from `old` to `new`.
+To try the sample app, create `new-checkout` and a DEV key in the local dashboard. Copy `sample-client-app/.env.example` to `sample-client-app/.env.local` and set `FLAGS_API_KEY` to that key. Run `SampleClientApplication` in IntelliJ. Open [sample checkout](http://localhost:8081/api/checkout?userId=42&country=IN), turn on DEV and refresh. The checkout changes from `old` to `new`.
 
 ## Tests
 
 ```sh
-docker compose up -d
+docker compose --env-file flag-server/.env.local up -d
 ./mvnw test
 ```
 
-Create `.env` first (step 1 of Run locally). The tests that load the whole Spring context need the PostgreSQL from Compose, and leave nothing behind in it; the others are plain unit tests.
+Create `flag-server/.env.local` first (step 1 of Run locally). The tests that load the whole Spring context need the PostgreSQL from Compose, and leave nothing behind in it; the others are plain unit tests.

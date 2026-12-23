@@ -1,11 +1,11 @@
 spring:
   config:
-    import:   # DB settings and secrets from the repo-root .env; in production, real environment variables
-      - optional:file:../.env[.properties]   # started from flag-server/
-      - optional:file:.env[.properties]      # started from the repo root (IntelliJ); listed last so it wins
+    import:   # DB settings and secrets from .env.local; in production, real environment variables
+      - optional:file:.env.local[.properties]               # started from flag-server/
+      - optional:file:flag-server/.env.local[.properties]   # started from the repo root (IntelliJ)
   application:
     name: flag-server
-  datasource: # where Postgres is; every value comes from .env. Render sets SPRING_DATASOURCE_URL, which replaces url
+  datasource: # where Postgres is; every value comes from .env.local. Render sets SPRING_DATASOURCE_URL, which replaces url
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}

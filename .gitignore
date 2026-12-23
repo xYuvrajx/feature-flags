@@ -37,3 +37,4 @@ build/
 
 ### Secrets ###
 .env
+.env.local
