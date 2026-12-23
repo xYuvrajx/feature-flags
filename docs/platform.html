@@ -241,9 +241,11 @@ li{margin-bottom:6px}
 └── dashboard/                   Next.js, npm, not Maven
     ├── package.json
     ├── next.config.ts           forwards /api/** to flag-server
+    ├── .env.example             docs-assistant's address and API key; copied to .env.local, optional
     ├── app/                     (landing)/ (the public home page), (auth)/ (login, signup),
-    │                            projects/, projects/[id]/ (flags, RulesEditor, ApiKeys), account/
-    └── lib/                     api.ts, types.ts, keyboard.ts</pre>
+    │                            projects/, projects/[id]/ (flags, RulesEditor, ApiKeys), account/,
+    │                            AskAssistant and ask/ (questions about this project, answered by docs-assistant)
+    └── lib/                     api.ts, assistant.ts, types.ts, keyboard.ts, rollout.ts</pre>
 </div>
 </div>
 </section>

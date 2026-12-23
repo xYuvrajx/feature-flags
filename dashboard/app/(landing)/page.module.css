@@ -323,6 +323,32 @@
   font-weight: 600;
 }
 
+.ask {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1;
+  min-height: 48px;
+}
+
+/* Solid, or the page would show through: button.secondary is transparent */
+button.ask {
+  background: var(--bg);
+}
+
+/* The usual grey would blend into the grey sections */
+@media (hover: hover) {
+  button.ask:hover:not([aria-disabled="true"]) {
+    color: var(--bg);
+    background: var(--ink);
+  }
+}
+
+/* So the button never sits on the last links */
+.footer:has(~ .ask) {
+  padding-bottom: 88px;
+}
+
 @media (max-width: 1079px) {
   .intro {
     grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
@@ -390,8 +416,14 @@
     padding-inline: 20px;
   }
 
-  .nav .code {
+  .nav .code,
+  .ask span {
     display: none;
+  }
+
+  .ask {
+    right: 16px;
+    bottom: 16px;
   }
 
   .hero h1 {

@@ -5,11 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { api, DEMO_EMAIL, hasToken, logout, TOKEN_KEY } from "@/lib/api";
 import type { User } from "@/lib/types";
+import AskAssistant from "../AskAssistant";
 import styles from "./SignedIn.module.css";
 
 export const UserContext = createContext<User | null>(null);
 
-export default function SignedIn({ children }: { children: ReactNode }) {
+export default function SignedIn({ assistant, children }: { assistant: boolean; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
@@ -53,7 +54,7 @@ export default function SignedIn({ children }: { children: ReactNode }) {
         <div className={styles.row}>
           <Link href="/projects" className="wordmark">
             <span className="toggle-glyph" />
-            feature-flags
+            <span className={styles.name}>feature-flags</span>
           </Link>
           {ready && (
             <div className={styles.account}>
@@ -67,6 +68,7 @@ export default function SignedIn({ children }: { children: ReactNode }) {
                   </Link>
                 </>
               )}
+              {assistant && <AskAssistant className={`link ${styles.navLink}`}>Ask AI</AskAssistant>}
               {/* A demo account can't be logged in to again, so it leaves by the front page */}
               <button type="button" className={`link ${styles.navLink}`} onClick={() => logout(isDemo ? "/" : "/login")}>
                 Log out

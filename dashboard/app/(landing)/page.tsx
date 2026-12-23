@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { hasAssistant } from "@/lib/assistant";
+import AskAssistant from "../AskAssistant";
 import DemoButton from "../DemoButton";
 import RolloutPlay from "./RolloutPlay";
 import flagsDark from "./images/flags-dark.webp";
@@ -153,6 +155,12 @@ export default function LandingPage() {
           </p>
         </div>
       </footer>
+
+      {hasAssistant && (
+        <AskAssistant className={`secondary ${styles.ask}`}>
+          Ask AI<span> about this</span>
+        </AskAssistant>
+      )}
     </>
   );
 }

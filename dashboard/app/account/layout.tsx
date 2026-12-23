@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hasAssistant } from "@/lib/assistant";
 import SignedIn from "../projects/SignedIn";
 
 export const metadata: Metadata = {
@@ -6,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function AccountLayout({ children }: LayoutProps<"/account">) {
-  return <SignedIn>{children}</SignedIn>;
+  return <SignedIn assistant={hasAssistant}>{children}</SignedIn>;
 }

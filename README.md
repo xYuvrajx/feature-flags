@@ -87,6 +87,8 @@ You'll need Java 25, Node.js 24 with npm, and Docker Compose. Run these commands
    npm --prefix dashboard run dev
    ```
 
+The "Ask AI about this" button is optional, and hidden until you set it up. It needs [docs-assistant](https://github.com/xYuvrajx/docs-assistant) running: copy `dashboard/.env.example` to `dashboard/.env.local`, and fill in its address and API key.
+
 To try the sample app, create `new-checkout` and a DEV key in the local dashboard. Copy `sample-client-app/.env.example` to `sample-client-app/.env.local` and set `FLAGS_API_KEY` to that key. Run `SampleClientApplication` in IntelliJ. Open [sample checkout](http://localhost:8081/api/checkout?userId=42&country=IN), turn on DEV and refresh. The checkout changes from `old` to `new`.
 
 ## Tests
