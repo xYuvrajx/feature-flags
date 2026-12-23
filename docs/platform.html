@@ -191,7 +191,7 @@ li{margin-bottom:6px}
 ├── pom.xml                      parent: lists modules, shared versions
 ├── compose.yaml                 local PostgreSQL 18: docker compose --env-file flag-server/.env.local up -d
 ├── Dockerfile                   flag-server as a JVM image, for an idle standby on Render
-├── .github/workflows/           flag-server-native.yml (native build + deploy), flag-client-release.yml (Maven Central)
+├── .github/workflows/           publish-native-to-vm.yml (native build + deploy), flag-client-release.yml (Maven Central), docs-reindex.yml (tells docs-assistant when the docs change)
 ├── LICENSE                      MIT
 ├── docs/                        the README's demo GIFs (desktop and phone) and this page
 ├── README.md
@@ -424,7 +424,7 @@ return newCheckout ? "new" : "old";</pre>
 <tr><td><code>sample-client-app</code></td><td>Port 8081; reaches <code>flag-server</code> at <code>http://localhost:8091</code></td><td>Not deployed</td></tr>
 </tbody>
 </table>
-<p style="margin-top:16px">A push to <code>main</code> that changes <code>flag-server/**</code>, <code>pom.xml</code> or <code>.mvn/**</code> runs <code>flag-server-native.yml</code> in GitHub Actions. It compiles the native binary with GraalVM on Ubuntu 24.04, which has the same glibc as the VM, and copies it to the VM. An install script there swaps the binary in, restarts the service and puts the previous binary back if the new one doesn't answer. A push to <code>main</code> that changes <code>flag-client/**</code> runs <code>flag-client-release.yml</code>, which publishes <code>flag-client</code> to Maven Central when that version isn't there yet.</p>
+<p style="margin-top:16px">A push to <code>main</code> that changes <code>flag-server/**</code>, <code>pom.xml</code> or <code>.mvn/**</code> runs <code>publish-native-to-vm.yml</code> in GitHub Actions. It compiles the native binary with GraalVM on Ubuntu 24.04, which has the same glibc as the VM, and copies it to the VM. An install script there swaps the binary in, restarts the service and puts the previous binary back if the new one doesn't answer. A push to <code>main</code> that changes <code>flag-client/**</code> runs <code>flag-client-release.yml</code>, which publishes <code>flag-client</code> to Maven Central when that version isn't there yet.</p>
 <p>Locally, one git-ignored <code>flag-server/.env.local</code>, copied from <code>flag-server/.env.example</code>, is read by both Compose and Spring. The PostgreSQL container is <code>feature-flags-dev-postgres</code>, with the named volume <code>feature-flags-dev-postgres-data</code>. Flyway runs new migrations each time <code>flag-server</code> starts, and <code>spring.jpa.hibernate.ddl-auto=validate</code> stops the app if the entities don't match the tables.</p>
 </div>
 </section>

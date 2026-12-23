@@ -1,4 +1,4 @@
-name: flag-server-native
+name: publish-native-to-vm
 
 # Builds the Linux binary on every server change and deploys it to the Oracle VM
 on:
@@ -8,12 +8,12 @@ on:
       - flag-server/**
       - pom.xml
       - .mvn/**
-      - .github/workflows/flag-server-native.yml
+      - .github/workflows/publish-native-to-vm.yml
   workflow_dispatch:
 
 # one deploy at a time; a newer push waits for the running one instead of cancelling it
 concurrency:
-  group: flag-server-native
+  group: publish-native-to-vm
   cancel-in-progress: false
 
 jobs:
