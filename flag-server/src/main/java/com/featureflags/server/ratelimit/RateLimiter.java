@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
 
-// Caps every request (see DECISIONS.md): 20 a second per client IP with bursts of 40, and 100 a second
-// for the whole server with bursts of 200, so one client can't use up the small VM.
+// Caps every request (see Decisions in docs/platform.html): 20 a second per client IP with bursts of 40, and
+// 100 a second for the whole server with bursts of 200, so one client can't use up the small VM.
 // Logins have tighter limits of their own in LoginLimiter.
 @Component
 public class RateLimiter {

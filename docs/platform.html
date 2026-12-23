@@ -57,6 +57,11 @@ li{margin-bottom:6px}
 .code{position:relative;margin-top:16px}
 .code button{position:absolute;top:8px;right:8px;font:inherit;font-size:14px;min-height:36px;padding:4px 12px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);cursor:pointer}
 .code button:focus-visible,nav a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.dec{columns:2 380px;column-gap:32px;margin-top:16px}
+.dec div{break-inside:avoid;padding:12px 0;border-bottom:1px solid var(--rule)}
+.dec h3{font-size:16px;font-weight:700;margin:0}
+.dec p{margin:0}
+.dec p+p{margin-top:12px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -65,7 +70,7 @@ li{margin-bottom:6px}
 <header class="band">
 <div class="in">
 <h1>Feature flag platform</h1>
-<p class="lead">A self-hosted feature-flag service in Java and Spring Boot. Developers switch features on and off from a dashboard. Apps that use the <code>flag-client</code> library pick up the change without redeploying. It is live: the dashboard on Vercel, <code>flag-server</code> as a GraalVM native binary on an Oracle Cloud Always Free VM next to its PostgreSQL database, and <code>flag-client</code> on Maven Central. The reasons behind each choice are in <a href="https://github.com/xYuvrajx/feature-flags/blob/main/DECISIONS.md">DECISIONS.md</a>.</p>
+<p class="lead">A self-hosted feature-flag service in Java and Spring Boot. Developers switch features on and off from a dashboard. Apps that use the <code>flag-client</code> library pick up the change without redeploying. It is live: the dashboard on Vercel, <code>flag-server</code> as a GraalVM native binary on an Oracle Cloud Always Free VM next to its PostgreSQL database, and <code>flag-client</code> on Maven Central. The reasons behind each choice are in <a href="#decisions">Decisions</a>.</p>
 
 <figure>
 <div class="wide">
@@ -131,7 +136,7 @@ li{margin-bottom:6px}
 </div>
 
 <nav class="scroll" aria-label="Sections">
-<a href="#parts">Parts</a><a href="#stack">Stack</a><a href="#structure">Folders</a><a href="#database">Database</a><a href="#api">API</a><a href="#flows">Flows</a><a href="#rules">Rules</a><a href="#running">Local and live</a>
+<a href="#parts">Parts</a><a href="#stack">Stack</a><a href="#structure">Folders</a><a href="#database">Database</a><a href="#api">API</a><a href="#flows">Flows</a><a href="#rules">Rules</a><a href="#running">Local and live</a><a href="#decisions">Decisions</a>
 </nav>
 </div>
 </header>
@@ -190,7 +195,6 @@ li{margin-bottom:6px}
 ├── LICENSE                      MIT
 ├── .env                         DB settings and secrets (git-ignored)
 ├── .env.example                 the same keys, secrets left blank (committed)
-├── DECISIONS.md                 why each choice was made
 ├── docs/                        the README's demo GIFs (desktop and phone) and this page
 ├── README.md
 │
@@ -421,6 +425,96 @@ return newCheckout ? "new" : "old";</pre>
 </table>
 <p style="margin-top:16px">A push to <code>main</code> that changes <code>flag-server/**</code>, <code>pom.xml</code> or <code>.mvn/**</code> runs <code>flag-server-native.yml</code> in GitHub Actions. It compiles the native binary with GraalVM on Ubuntu 24.04, which has the same glibc as the VM, and copies it to the VM. An install script there swaps the binary in, restarts the service and puts the previous binary back if the new one doesn't answer. A push to <code>main</code> that changes <code>flag-client/**</code> runs <code>flag-client-release.yml</code>, which publishes <code>flag-client</code> to Maven Central when that version isn't there yet.</p>
 <p>Locally, one git-ignored <code>.env</code>, copied from <code>.env.example</code>, is read by both Compose and Spring. The PostgreSQL container is <code>feature-flags-dev-postgres</code>, with the named volume <code>feature-flags-dev-postgres-data</code>. Flyway runs new migrations each time <code>flag-server</code> starts, and <code>spring.jpa.hibernate.ddl-auto=validate</code> stops the app if the entities don't match the tables.</p>
+</div>
+</section>
+
+<section class="band pl" id="decisions">
+<div class="in">
+<h2>Decisions</h2>
+<div class="dec">
+<div>
+<h3>Flyway + <code>ddl-auto: validate</code></h3>
+<p class="mut">Every database change is a numbered SQL file (<code>V1</code>, <code>V2</code>…). Flyway runs the new ones once, in order, when the app starts, so my laptop and production always end up with the same tables. Hibernate only checks that my entities match the tables. It never changes the database on its own (<code>ddl-auto: update</code> can't rename columns safely and leaves no history).</p>
+</div>
+<div>
+<h3>Postgres in Docker, app in IntelliJ</h3>
+<p class="mut">Postgres runs from <code>compose.yaml</code>, so anyone gets the same database with <code>docker compose up -d</code>. The app runs in IntelliJ because Java has to compile and restart after every change. IntelliJ + DevTools does that in about 2 seconds; inside a container it would be slower and harder to debug.</p>
+</div>
+<div>
+<h3>Maven multi-module</h3>
+<p class="mut">One repo with one parent <code>pom.xml</code>. Each module (<code>flag-server</code>, later <code>flag-client</code> and <code>sample-client-app</code>) has its own small <code>pom.xml</code> and builds its own jar. <code>flag-client</code> has to be a separate plain jar so other apps can add it as a dependency.</p>
+</div>
+<div>
+<h3>Environments are a fixed list</h3>
+<p class="mut">Every project has DEV and PROD. They hold no data of their own, so they're a text column with <code>CHECK (environment IN ('DEV', 'PROD'))</code>, not a table.</p>
+</div>
+<div>
+<h3><code>flags</code> and <code>flag_configs</code> are separate</h3>
+<p class="mut">What a flag is (its key and description) is the same in every environment. Whether it's on, and its rules, differ per environment. So <code>flag_configs</code> has one row per flag per environment, keyed by <code>flag_id</code> + <code>environment</code>.</p>
+</div>
+<div>
+<h3>Rules as JSONB</h3>
+<p class="mut">Rules come in different shapes: a list of user IDs, an attribute check, a percentage. One JSONB column on <code>flag_configs</code> holds them all, so a new rule type needs no new table. A <code>CHECK</code> makes sure it's always an array.</p>
+</div>
+<div>
+<h3>Flags are checked in the app's memory</h3>
+<p class="mut"><code>flagClient.isEnabled()</code> never calls the server. The client keeps every flag in memory, so a check costs nothing, and if the server goes down the app keeps the last flags it got. An unknown flag is off.</p>
+</div>
+<div>
+<h3>SSE, with polling as a safety net</h3>
+<p class="mut">After every change the server pushes the full flag list over Server-Sent Events, so apps see it within a second. The client still polls every 30 seconds, and reconnects 5 seconds after the stream drops or goes silent for 60 seconds. SSE rather than WebSocket because data only flows one way, from the server to the app.</p>
+</div>
+<div>
+<h3>Push only after the commit</h3>
+<p class="mut">The broadcast is a <code>@TransactionalEventListener</code>, so it runs after the transaction commits. An app never receives a change that was rolled back.</p>
+</div>
+<div>
+<h3>Two kinds of login</h3>
+<p class="mut">People log in to the dashboard and get a JWT (HMAC-SHA256; passwords hashed with BCrypt). Apps send an API key. They're two Spring Security filter chains: <code>/sdk/**</code> only accepts API keys, everything else only accepts a JWT.</p>
+</div>
+<div>
+<h3>Rate limits in memory</h3>
+<p class="mut">Every request passes a filter, before any authentication, that allows 20 a second per client IP (bursts of 40) and 100 a second for the whole server (bursts of 200), so one client can't use up the small VM. Tomcat takes the IP from <code>X-Forwarded-For</code> (<code>server.forward-headers-strategy: native</code>), which Caddy writes itself, so a client can't fake it. Dashboard requests arrive from Vercel's machines, so dashboard users share Vercel's IPs.</p>
+<p class="mut">Logins get tighter limits. After 5 wrong passwords for an email, that email can't log in until 15 minutes after the first one, and the whole server runs at most 8 BCrypt checks a second (each costs about 200 ms of CPU on the VM). The login limit is per email, not per IP, because dashboard requests all reach the server from Vercel's machines. An unknown email still runs a BCrypt check, against a dummy hash, and counts toward its own limit, so neither the timing nor a 429 shows which emails have accounts. The cost: anyone can lock an email out for 15 minutes by guessing wrong 5 times.</p>
+<p class="mut">Over any limit the answer is 429 with <code>Retry-After</code>. The counters live in memory, which is fine with one server; a restart clears them.</p>
+</div>
+<div>
+<h3>A new demo account for each visitor</h3>
+<p class="mut">"Try the demo" makes a real account with one project, so visitors can switch anything without seeing each other's changes. It goes through the same services as everything else. Its address ends in <code>@demo.invalid</code>, a domain that can never exist, and that's how the dashboard knows it's a demo; there's no extra column. It has no password, so it ends with its first login token, after an hour. New demos share one limit, 6 a minute with bursts of 30, because all visitors reach the server from Vercel's machines.</p>
+</div>
+<div>
+<h3>API keys stored as hashes</h3>
+<p class="mut">A key is <code>ff_dev_</code> or <code>ff_prod_</code> plus 32 random bytes. The server shows it once and stores only its SHA-256 hash, so a database leak doesn't leak working keys, and each key can be revoked on its own. SHA-256 instead of BCrypt because the keys are already random and long, and every SDK request has to check one fast.</p>
+</div>
+<div>
+<h3>CRC32 buckets for percentages</h3>
+<p class="mut">A user's bucket is <code>CRC32(flagKey + ":" + userId) % 100</code>. The same user always lands in the same bucket, so they don't flip between old and new, and each flag splits users differently.</p>
+</div>
+<div>
+<h3>One server, no Redis</h3>
+<p class="mut">One instance pushes to every open stream itself. Running more copies would need Redis pub/sub so every copy hears each change; the broadcaster already has a single entry point for that.</p>
+</div>
+<div>
+<h3>One .env for Compose and Spring</h3>
+<p class="mut">Every value that differs between machines lives in a git-ignored <code>.env</code> that both <code>compose.yaml</code> and Spring Boot read. Production sets the same names as real environment variables, so there's no separate production config.</p>
+</div>
+<div>
+<h3>Oracle VM and Vercel</h3>
+<p class="mut">All free. The server runs as a GraalVM native binary on an Oracle Cloud Always Free VM in Mumbai (1 GB RAM), next to its Postgres, and uses about 120 MB with its heap capped at 128 MB. Caddy in front serves HTTPS on the bare IP with a 6-day Let's Encrypt IP certificate that it renews itself. Nothing sleeps, unlike the first setup on Render and Neon in Singapore, where the first request after a quiet spell took up to a minute; those are kept idle as a standby. The dashboard stays on Vercel and proxies <code>/api/*</code> to the VM.</p>
+</div>
+<div>
+<h3>Deploys started by GitHub Actions</h3>
+<p class="mut">A workflow that only runs when server files change (<code>flag-server/**</code>, <code>pom.xml</code>, <code>.mvn/**</code>) builds the native binary on Ubuntu 24.04, the same glibc as the VM, and pipes it over SSH to an install script there. The script restarts flag-server and puts the previous binary back if the new one doesn't answer within 30 seconds. A dashboard or README change never rebuilds the server.</p>
+</div>
+<div>
+<h3>flag-client released by bumping its version</h3>
+<p class="mut">The release workflow publishes <code>flag-client</code> to Maven Central only when Central doesn't have that version yet. Releases are signed with GPG and can never be replaced, so each version number can only be used once.</p>
+</div>
+<div>
+<h3>flag-client built for Java 21</h3>
+<p class="mut">It goes into other people's apps, and Java 21 lets most current Spring Boot apps use it; the server itself runs on Java 25. Spring Boot is an optional dependency, so plain Java apps can use the client too.</p>
+</div>
+</div>
 </div>
 </section>
 

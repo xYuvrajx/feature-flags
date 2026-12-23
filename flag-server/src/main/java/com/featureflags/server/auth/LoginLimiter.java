@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Slows down password guessing. Kept in memory because there's one server (see DECISIONS.md):
+// Slows down password guessing. Kept in memory because there's one server (see Decisions in docs/platform.html):
 // - per email: after 5 wrong passwords, that email can't log in until 15 minutes after the first one
 // - for the whole server: at most 8 BCrypt checks a second. Each costs about 200 ms of CPU on the VM,
 //   so a flood of logins or sign-ups would otherwise starve every other request

@@ -6,7 +6,7 @@ Turn features on or off in a running Java app without redeploying. Each flag has
   <img src="docs/demo-desktop.gif" width="75.49%" alt="On the live site in a desktop browser, the demo user logs in, opens Acme Shop and switches new-checkout off and back on in DEV. A running Java app using flag-client, on the right, changes from the new checkout to the old one and back within a second, without a restart."><img src="docs/demo-mobile.gif" width="23.41%" alt="The same steps on the live site in a phone browser, in step with the desktop recording.">
 </p>
 
-For the architecture, database, API and main flows, open [docs/platform.html](docs/platform.html) in a browser. [DECISIONS.md](DECISIONS.md) explains why each choice was made.
+For the architecture, database, API, main flows and design decisions, open [docs/platform.html](docs/platform.html) in a browser.
 
 ## Try your first flag
 
