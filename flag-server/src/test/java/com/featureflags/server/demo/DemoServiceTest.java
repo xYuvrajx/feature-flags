@@ -34,7 +34,7 @@ class DemoServiceTest {
     @Autowired JwtDecoder jwtDecoder;
 
     @Test
-    void startsWithAProjectToTry() {
+    void demoProjectSeeded() {
         Long ownerId = Long.valueOf(start().getSubject());
 
         List<Project> owned = projects.list(ownerId);
@@ -50,12 +50,12 @@ class DemoServiceTest {
     }
 
     @Test
-    void visitorsGetSeparateAccounts() {
+    void separateAccounts() {
         assertThat(start().getSubject()).isNotEqualTo(start().getSubject());
     }
 
     @Test
-    void cannotBeLoggedInToAgain() {
+    void noSecondLogin() {
         String email = start().getClaimAsString("email");
 
         assertThatThrownBy(() -> auth.login(new AuthRequest(email, "no login")))

@@ -31,9 +31,9 @@ public class AuthService {
     }
 
     public String register(AuthRequest request) {
-        String email = request.email().toLowerCase();
+        String email = request.email();
         if (email.endsWith(User.DEMO_EMAIL_DOMAIN)) throw fieldError("email", "Addresses ending in @demo.invalid are kept for the demo");
-        if (tooLongForBcrypt(request.password())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long: at most 72 bytes, and letters outside English take 2 to 4 bytes each");
+        if (tooLongForBcrypt(request.password())) throw fieldError("password", "Too long: at most 72 bytes, and letters outside English take 2 to 4 bytes each");
         loginLimiter.checkSignUp();
 
         try {
@@ -50,7 +50,7 @@ public class AuthService {
 
     // same reply and timing whether or not the email exists
     public String login(AuthRequest request) {
-        String email = request.email().toLowerCase();
+        String email = request.email();
         loginLimiter.checkLogin(email);
         Optional<User> found = users.findByEmail(email);
 

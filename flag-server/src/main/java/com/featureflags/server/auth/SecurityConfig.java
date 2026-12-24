@@ -56,7 +56,11 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, RateLimiter rateLimiter, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-        http.authorizeHttpRequests(rules -> rules.requestMatchers("/api/auth/**").permitAll().anyRequest().authenticated());
+        http.authorizeHttpRequests(rules -> rules
+                // the error page keeps the real status: a 401 logs the dashboard out and stops the Java client
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/api/auth/**").permitAll()
+                .anyRequest().authenticated());
         http.addFilterAfter(new GlobalRateLimitFilter(rateLimiter, exceptionResolver), HeaderWriterFilter.class);
         http.oauth2ResourceServer(server -> {
             server.jwt(Customizer.withDefaults());

@@ -3,6 +3,8 @@ package com.featureflags.server.auth;
 import com.featureflags.server.auth.AuthDto.AuthRequest;
 import com.featureflags.server.auth.AuthDto.ChangePasswordRequest;
 import com.featureflags.server.ratelimit.TooManyRequestsException;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -28,7 +30,7 @@ class AuthServiceTest {
     private final AuthService auth = new AuthService(users, encoder, jwtService, new LoginLimiter());
 
     @Test
-    void unknownEmailStillRunsAPasswordCheck() {
+    void unknownEmailStillHashed() {
         when(users.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> auth.login(new AuthRequest("nobody@example.com", "some-password")))
@@ -38,7 +40,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void unknownEmailsReachTheLimitLikeRealOnes() {
+    void unknownEmailLockedToo() {
         when(users.findByEmail(anyString())).thenReturn(Optional.empty());
         AuthRequest request = new AuthRequest("nobody@example.com", "some-password");
 
@@ -58,7 +60,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void wrongCurrentPasswordsReachTheLimit() {
+    void wrongCurrentPasswordLockedToo() {
         User bob = new User("bob@example.com", encoder.encode("right-password"));
         when(users.findById(1L)).thenReturn(Optional.of(bob));
         ChangePasswordRequest request = new ChangePasswordRequest("wrong-password", "new-password");
@@ -67,6 +69,17 @@ class AuthServiceTest {
             assertThatThrownBy(() -> auth.changePassword(1L, request)).hasMessageContaining("Current password is wrong");
         }
         assertThatThrownBy(() -> auth.changePassword(1L, request)).isInstanceOf(TooManyRequestsException.class);
+    }
+
+    // İ becomes two characters in lower case
+    @Test
+    void lengthCheckedInLowerCase() {
+        AuthRequest request = new AuthRequest("İ".repeat(64) + "@" + ("İ".repeat(20) + ".").repeat(4) + "com", "some-password");
+
+        assertThat(request.email()).hasSizeGreaterThan(255);
+        try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+            assertThat(factory.getValidator().validate(request)).isNotEmpty();
+        }
     }
 
     @Test

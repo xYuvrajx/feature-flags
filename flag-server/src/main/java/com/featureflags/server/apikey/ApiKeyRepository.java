@@ -12,4 +12,6 @@ public interface ApiKeyRepository extends JpaRepository<ApiKey, Long> {
     Optional<ApiKey> findByIdAndProjectId(Long id, Long projectId);
 
     Optional<ApiKey> findByKeyHashAndRevokedAtIsNull(String keyHash);
+
+    boolean existsByIdAndRevokedAtIsNull(Long id);
 }

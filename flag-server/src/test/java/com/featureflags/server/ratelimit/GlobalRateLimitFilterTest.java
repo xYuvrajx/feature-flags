@@ -20,7 +20,7 @@ class GlobalRateLimitFilterTest {
     });
 
     @Test
-    void passesRequestsOnUntilTheLimitThenHandsTheErrorToTheExceptionHandler() throws Exception {
+    void limitHandedToResolver() throws Exception {
         for (int i = 0; i < RateLimiter.PER_CLIENT_BURST; i++) assertThat(send("203.0.113.7").getRequest()).isNotNull();
 
         MockFilterChain refused = send("203.0.113.7");
@@ -29,7 +29,7 @@ class GlobalRateLimitFilterTest {
     }
 
     @Test
-    void keysOnTheRemoteAddressTomcatResolved() throws Exception {
+    void bucketPerRemoteAddr() throws Exception {
         for (int i = 0; i <= RateLimiter.PER_CLIENT_BURST; i++) send("203.0.113.7");
 
         assertThat(send("198.51.100.4").getRequest()).isNotNull();

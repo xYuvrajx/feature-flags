@@ -21,7 +21,7 @@ class LoginLimiterTest {
     private final LoginLimiter limiter = new LoginLimiter(clock);
 
     @Test
-    void blocksAnEmailAfterFiveWrongPasswords() {
+    void lockedAfterFiveFailures() {
         failLogins("bob@example.com", 5);
 
         assertThatThrownBy(() -> limiter.checkLogin("bob@example.com"))
@@ -34,14 +34,14 @@ class LoginLimiterTest {
     }
 
     @Test
-    void otherEmailsStillLogIn() {
+    void otherEmailsUnaffected() {
         failLogins("bob@example.com", 5);
 
         assertThatCode(() -> limiter.checkLogin("alice@example.com")).doesNotThrowAnyException();
     }
 
     @Test
-    void allowsTheEmailAgainWhenTheWindowEnds() {
+    void unlockedWhenWindowEnds() {
         failLogins("bob@example.com", 5);
         clock.advance(LoginLimiter.WINDOW);
 
@@ -49,7 +49,7 @@ class LoginLimiterTest {
     }
 
     @Test
-    void aSuccessfulLoginClearsTheCount() {
+    void successClearsCount() {
         failLogins("bob@example.com", 4);
         limiter.loginSucceeded("bob@example.com");
         failLogins("bob@example.com", 4);
@@ -58,7 +58,16 @@ class LoginLimiterTest {
     }
 
     @Test
-    void capsPasswordChecksPerSecondForTheWholeServer() {
+    void parallelTriesStopAtFive() {
+        for (int i = 0; i < 7; i++) limiter.checkLogin("bob@example.com");
+        for (int i = 0; i < LoginLimiter.MAX_FAILURES; i++) limiter.loginFailed("bob@example.com");
+
+        assertThatThrownBy(() -> limiter.loginFailed("bob@example.com")).isInstanceOf(TooManyRequestsException.class);
+        assertThatThrownBy(() -> limiter.loginSucceeded("bob@example.com")).isInstanceOf(TooManyRequestsException.class);
+    }
+
+    @Test
+    void serverWideCheckCap() {
         for (int i = 0; i < LoginLimiter.CHECKS_PER_SECOND; i++) limiter.checkSignUp();
 
         assertThatThrownBy(limiter::checkSignUp).isInstanceOf(TooManyRequestsException.class);

@@ -36,20 +36,26 @@ public class LoginLimiter {
 
     void checkLogin(String email) {
         Instant now = clock.instant();
+        refuseIfLocked(email, now);
+        checkServerBudget(now);
+    }
+
+    private void refuseIfLocked(String email, Instant now) {
         Failures failed = failures.get(email);
         if (failed != null && failed.count() >= MAX_FAILURES && !expired(failed, now)) {
             Duration wait = Duration.between(now, failed.since().plus(WINDOW));
             throw new TooManyRequestsException(wait, "Too many wrong passwords for this email. Try again in " + minutes(wait) + ".");
         }
-        checkServerBudget(now);
     }
 
     void checkSignUp() {
         checkServerBudget(clock.instant());
     }
 
-    void loginFailed(String email) {
+    // tries sent together all pass checkLogin, so the lock is checked again before they get an answer
+    synchronized void loginFailed(String email) {
         Instant now = clock.instant();
+        refuseIfLocked(email, now);
         failures.compute(email, (key, failed) -> failed == null || expired(failed, now)
                 ? new Failures(1, now)
                 : new Failures(failed.count() + 1, failed.since()));
@@ -58,7 +64,8 @@ public class LoginLimiter {
         if (failures.size() > CLEAN_UP_ABOVE) failures.values().removeIf(failed -> expired(failed, now));
     }
 
-    void loginSucceeded(String email) {
+    synchronized void loginSucceeded(String email) {
+        refuseIfLocked(email, clock.instant());
         failures.remove(email);
     }
 
@@ -69,7 +76,7 @@ public class LoginLimiter {
             checksThisSecond = 0;
         }
         if (++checksThisSecond > CHECKS_PER_SECOND) {
-            throw new TooManyRequestsException(Duration.ofSeconds(1), "Too many logins right now. Try again in a moment.");
+            throw new TooManyRequestsException(Duration.ofSeconds(1), "Too many attempts right now. Try again in a moment.");
         }
     }
 

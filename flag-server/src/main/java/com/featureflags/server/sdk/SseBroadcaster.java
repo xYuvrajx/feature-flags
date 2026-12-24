@@ -1,15 +1,18 @@
 package com.featureflags.server.sdk;
 
 import com.featureflags.server.apikey.ApiKey;
+import com.featureflags.server.apikey.ApiKeyRepository;
 import com.featureflags.server.apikey.ApiKeyRevokedEvent;
 import com.featureflags.server.flag.FlagChangedEvent;
 import com.featureflags.server.project.Environment;
 import com.featureflags.server.sdk.SdkDto.SdkFlagResponse;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter.SseEventBuilder;
 
@@ -24,10 +27,12 @@ import java.util.concurrent.TimeUnit;
 public class SseBroadcaster {
 
     private final SnapshotService snapshotService;
+    private final ApiKeyRepository apiKeys;
     private final Map<Topic, Set<Connection>> connections = new ConcurrentHashMap<>();
 
-    public SseBroadcaster(SnapshotService snapshotService) {
+    public SseBroadcaster(SnapshotService snapshotService, ApiKeyRepository apiKeys) {
         this.snapshotService = snapshotService;
+        this.apiKeys = apiKeys;
     }
 
     public SseEmitter connect(ApiKey apiKey) {
@@ -38,6 +43,11 @@ public class SseBroadcaster {
         connection.emitter().onCompletion(() -> remove(connection));
 
         try {
+            // a key revoked before the connection was added had nothing to close
+            if (!apiKeys.existsByIdAndRevokedAtIsNull(apiKey.getId())) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing, invalid or revoked API key");
+            }
+
             // holds the lock from load to send: a newer push can't overtake this list
             synchronized (connection) {
                 List<SdkFlagResponse> flags = snapshotService.load(topic.projectId(), topic.environment());
