@@ -12,16 +12,17 @@ import org.hibernate.generator.EventType;
 
 import java.time.Instant;
 
-// One row of the "users" table (created by V1__create_users.sql).
-// passwordHash maps to password_hash automatically; created_at is filled by the database.
 @Entity
 @Table(name = "users", uniqueConstraints = @UniqueConstraint(name = User.UNIQUE_EMAIL, columnNames = "email"))
 public class User {
 
     static final String UNIQUE_EMAIL = "uq_users_email";
 
+    // the dashboard tells a demo account by this address; .invalid can never be a real one
+    public static final String DEMO_EMAIL_DOMAIN = "@demo.invalid";
+
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // the database's BIGSERIAL picks the id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false)
@@ -38,7 +39,7 @@ public class User {
     @Column(nullable = false, insertable = false, updatable = false)
     private Instant updatedAt;
 
-    // JPA needs an empty constructor to load rows
+    // for JPA
     protected User() {}
 
     public User(String email, String passwordHash) {

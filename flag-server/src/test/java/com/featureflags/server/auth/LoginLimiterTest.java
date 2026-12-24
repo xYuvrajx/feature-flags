@@ -27,7 +27,7 @@ class LoginLimiterTest {
         assertThatThrownBy(() -> limiter.checkLogin("bob@example.com"))
                 .isInstanceOfSatisfying(TooManyRequestsException.class, ex -> {
                     assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-                    // the first failure was 5 seconds ago, so 895 seconds of the 15 minutes are left
+                    // 5 seconds after the first failure: 895 of the 900 seconds are left
                     assertThat(ex.getBody().getDetail()).contains("Try again in 15 minutes");
                     assertThat(ex.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("895");
                 });
@@ -68,7 +68,7 @@ class LoginLimiterTest {
         assertThatCode(limiter::checkSignUp).doesNotThrowAnyException();
     }
 
-    // Each attempt in its own second, so the server-wide cap doesn't get in the way
+    // one attempt a second, clear of the server-wide cap
     private void failLogins(String email, int times) {
         for (int i = 0; i < times; i++) {
             limiter.checkLogin(email);

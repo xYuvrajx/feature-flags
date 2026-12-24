@@ -17,7 +17,6 @@ public class JwtService {
 
     public JwtService(JwtEncoder encoder) {this.encoder = encoder;}
 
-    // A signed token saying "this is user <id>", valid for 1 hour
     public String createToken(User user) {
         Instant issuedAt = Instant.now();
         Instant expiresAt = issuedAt.plus(Duration.ofHours(1));
@@ -29,7 +28,7 @@ public class JwtService {
         builder.expiresAt(expiresAt);
         JwtClaimsSet claims = builder.build();
 
-        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build(); // signed with the shared secret
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 }

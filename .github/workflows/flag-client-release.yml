@@ -1,6 +1,6 @@
 name: flag-client release
 
-# Publishes flag-client to Maven Central when its <version> in flag-client/pom.xml is one Central doesn't have yet
+# publishes flag-client to Maven Central when its <version> is not there yet
 on:
   push:
     branches: [main]
@@ -13,7 +13,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Writes the Central token into Maven's settings.xml as server "central" and imports the signing key
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

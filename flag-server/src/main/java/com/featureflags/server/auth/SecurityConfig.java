@@ -42,20 +42,18 @@ public class SecurityConfig {
         http.securityMatcher("/sdk/**");
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-        // A stream ends with an internal ASYNC dispatch of the already-checked request; ApiKeyFilter doesn't run on it
+        // a stream ends with an ASYNC dispatch that ApiKeyFilter doesn't run on
         http.authorizeHttpRequests(rules -> rules.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll().anyRequest().authenticated());
-        // Ahead of any authentication, so a flood is turned away before the API key lookup reaches Postgres
+        // ahead of ApiKeyFilter: a flood never reaches the key lookup in Postgres
         http.addFilterAfter(new GlobalRateLimitFilter(rateLimiter, exceptionResolver), HeaderWriterFilter.class);
         http.addFilterBefore(new ApiKeyFilter(apiKeyService), AnonymousAuthenticationFilter.class);
         http.exceptionHandling(errors -> errors.authenticationEntryPoint(unauthorized(exceptionResolver, "Missing, invalid or revoked API key")));
         return http.build();
     }
 
-    // Everything outside /sdk/**: the dashboard API, logged in with a JWT
     @Bean
     @Order(2)
     SecurityFilterChain securityFilterChain(HttpSecurity http, RateLimiter rateLimiter, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
-        // The client sends a bearer token in the Authorization header on each protected request.
         http.csrf(AbstractHttpConfigurer::disable);
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.authorizeHttpRequests(rules -> rules.requestMatchers("/api/auth/**").permitAll().anyRequest().authenticated());
@@ -67,8 +65,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Spring Security sends its 401 before any controller runs, with an empty body.
-    // Passing it to GlobalExceptionHandler gives it the same problem JSON as every other error.
+    // routes Spring Security's 401 through GlobalExceptionHandler for the usual problem JSON
     private static AuthenticationEntryPoint unauthorized(HandlerExceptionResolver exceptionResolver, String detail) {
         return (request, response, ex) -> {
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
@@ -76,7 +73,6 @@ public class SecurityConfig {
         };
     }
 
-    // One secret both signs tokens (encoder) and checks them (decoder): HMAC-SHA256
     @Bean
     SecretKey jwtKey(@Value("${jwt.secret}") String secret) {
         return new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
@@ -92,7 +88,6 @@ public class SecurityConfig {
         return NimbusJwtDecoder.withSecretKey(jwtKey).build();
     }
 
-    // Hashes passwords with a random salt, slow on purpose to make guessing expensive
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

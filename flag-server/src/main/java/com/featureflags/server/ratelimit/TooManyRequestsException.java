@@ -6,7 +6,6 @@ import org.springframework.web.ErrorResponseException;
 
 import java.time.Duration;
 
-// 429 with a Retry-After header, so a client knows how long to wait
 public class TooManyRequestsException extends ErrorResponseException {
 
     public TooManyRequestsException(Duration wait, String detail) {

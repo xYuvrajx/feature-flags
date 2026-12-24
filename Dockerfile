@@ -1,4 +1,4 @@
-# Builds only flag-server as a JVM image; only the idle Render standby uses it (deploy it from Render's dashboard)
+# JVM image for the idle Render standby, deployed from Render's dashboard
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /build
 COPY .mvn .mvn

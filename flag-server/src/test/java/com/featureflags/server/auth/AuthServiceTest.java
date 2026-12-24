@@ -1,6 +1,7 @@
 package com.featureflags.server.auth;
 
 import com.featureflags.server.auth.AuthDto.AuthRequest;
+import com.featureflags.server.auth.AuthDto.ChangePasswordRequest;
 import com.featureflags.server.ratelimit.TooManyRequestsException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -54,5 +55,24 @@ class AuthServiceTest {
         when(jwtService.createToken(bob)).thenReturn("token");
 
         assertThat(auth.login(new AuthRequest("Bob@example.com", "right-password"))).isEqualTo("token");
+    }
+
+    @Test
+    void wrongCurrentPasswordsReachTheLimit() {
+        User bob = new User("bob@example.com", encoder.encode("right-password"));
+        when(users.findById(1L)).thenReturn(Optional.of(bob));
+        ChangePasswordRequest request = new ChangePasswordRequest("wrong-password", "new-password");
+
+        for (int i = 0; i < LoginLimiter.MAX_FAILURES; i++) {
+            assertThatThrownBy(() -> auth.changePassword(1L, request)).hasMessageContaining("Current password is wrong");
+        }
+        assertThatThrownBy(() -> auth.changePassword(1L, request)).isInstanceOf(TooManyRequestsException.class);
+    }
+
+    @Test
+    void demoAddressCannotSignUp() {
+        assertThatThrownBy(() -> auth.register(new AuthRequest("Me@Demo.invalid", "some-password")))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 }

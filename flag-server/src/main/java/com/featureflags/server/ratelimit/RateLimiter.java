@@ -7,9 +7,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
 
-// Caps every request (see Decisions in docs/platform.html): 20 a second per client IP with bursts of 40, and
-// 100 a second for the whole server with bursts of 200, so one client can't use up the small VM.
-// Logins have tighter limits of their own in LoginLimiter.
+// caps every request; logins have tighter limits of their own in LoginLimiter
 @Component
 public class RateLimiter {
 
@@ -37,7 +35,7 @@ public class RateLimiter {
         this.demos = new TokenBucket(DEMOS_PER_SECOND, DEMO_BURST, nanoTime.getAsLong());
     }
 
-    // One limit for all visitors: their requests all reach the server from Vercel's machines
+    // one limit for all visitors: their requests all come from Vercel
     public void checkDemo() {
         if (!demos.tryTake(nanoTime.getAsLong())) {
             throw new TooManyRequestsException(Duration.ofSeconds(10), "Many people are trying the demo. Try again in 10 seconds.");
@@ -51,7 +49,6 @@ public class RateLimiter {
             throw new TooManyRequestsException(Duration.ofSeconds(1), "Too many requests. Try again in a moment.");
         }
 
-        // Every new IP adds a bucket, so forget the ones that have been quiet for a while
         if (clients.size() > CLEAN_UP_ABOVE) clients.values().removeIf(bucket -> bucket.idleNanos(now) > FORGET_AFTER_NANOS);
     }
 }

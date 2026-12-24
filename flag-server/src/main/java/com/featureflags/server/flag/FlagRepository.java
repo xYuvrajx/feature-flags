@@ -13,8 +13,8 @@ public interface FlagRepository extends JpaRepository<Flag, Long> {
     @EntityGraph(attributePaths = "configs")
     List<Flag> findByProjectIdOrderByKey(Long projectId);
 
-    // Locks the flag's row until the change commits, so a switch and a rules save on one flag take turns
-    // instead of the second overwriting the first. The configs load after the lock, inside the transaction.
+    // locks the flag's row: a switch and a rules save on one flag take turns
+    // the configs load after the lock, inside the transaction
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Flag> findByIdAndProjectId(Long id, Long projectId);
 }

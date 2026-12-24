@@ -1,30 +1,30 @@
 spring:
   config:
-    import:   # DB settings and secrets from .env.local; in production, real environment variables
-      - optional:file:.env.local[.properties]               # started from flag-server/
+    import:
+      - optional:file:.env.local[.properties]
       - optional:file:flag-server/.env.local[.properties]   # started from the repo root (IntelliJ)
   application:
     name: flag-server
-  datasource: # where Postgres is; every value comes from .env.local. Render sets SPRING_DATASOURCE_URL, which replaces url
+  datasource: # Render sets SPRING_DATASOURCE_URL, which replaces url
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: validate            # Flyway creates tables; Hibernate only checks they match
-    open-in-view: false             # no hidden DB queries after the controller finishes
+      ddl-auto: validate   # Flyway owns the schema
+    open-in-view: false
   jackson:
     deserialization:
-      fail-on-unknown-properties: true   # a typo like "user" instead of "users" is a 400, not silently dropped
-      accept-float-as-int: false         # a percent of 0.5 is a 400, not quietly rounded down to 0
+      fail-on-unknown-properties: true   # a typo like "user" for "users" is a 400, not silently dropped
+      accept-float-as-int: false         # a percent of 0.5 is a 400, not rounded down to 0
   threads:
     virtual:
-      enabled: true                 # requests, @Scheduled pings and SSE sends run on cheap virtual threads
+      enabled: true
 
 server:
   port: ${FLAG_SERVER_PORT:8091}
-  # Tomcat takes the client's IP from X-Forwarded-For when the request comes from a trusted proxy (Caddy on 127.0.0.1)
+  # Tomcat takes the client's IP from X-Forwarded-For, set by Caddy on 127.0.0.1
   forward-headers-strategy: native
 
 jwt:
-  secret: ${JWT_SECRET}   # signs login tokens; at least 32 bytes
+  secret: ${JWT_SECRET}   # at least 32 bytes

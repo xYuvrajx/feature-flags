@@ -22,7 +22,7 @@ public class GlobalRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         try {
-            // Behind Caddy, Tomcat has already put the client's address here (server.forward-headers-strategy)
+            // the client's address even behind Caddy (server.forward-headers-strategy)
             rateLimiter.checkRequest(request.getRemoteAddr());
         } catch (TooManyRequestsException ex) {
             exceptionResolver.resolveException(request, response, null, ex);

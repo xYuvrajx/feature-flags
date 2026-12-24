@@ -9,11 +9,8 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Slows down password guessing. Kept in memory because there's one server (see Decisions in docs/platform.html):
-// - per email: after 5 wrong passwords, that email can't log in until 15 minutes after the first one
-// - for the whole server: at most 8 BCrypt checks a second. Each costs about 200 ms of CPU on the VM,
-//   so a flood of logins or sign-ups would otherwise starve every other request
-// Not per IP: dashboard logins all reach the server from Vercel's machines.
+// 5 wrong passwords lock an email for 15 min; the whole server does 8 BCrypt checks a second at most
+// per email, not per IP: dashboard logins all come from Vercel
 @Component
 public class LoginLimiter {
 
@@ -37,7 +34,6 @@ public class LoginLimiter {
         this.clock = clock;
     }
 
-    // Before a login's password check: 429 if this email failed too often or the server is busy
     void checkLogin(String email) {
         Instant now = clock.instant();
         Failures failed = failures.get(email);
@@ -48,7 +44,6 @@ public class LoginLimiter {
         checkServerBudget(now);
     }
 
-    // Before hashing a new password at sign-up
     void checkSignUp() {
         checkServerBudget(clock.instant());
     }
@@ -59,7 +54,7 @@ public class LoginLimiter {
                 ? new Failures(1, now)
                 : new Failures(failed.count() + 1, failed.since()));
 
-        // Unknown emails count too, so drop old entries before the map grows without limit
+        // unknown emails count too
         if (failures.size() > CLEAN_UP_ABOVE) failures.values().removeIf(failed -> expired(failed, now));
     }
 

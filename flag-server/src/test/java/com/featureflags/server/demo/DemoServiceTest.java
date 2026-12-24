@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
-@Transactional // rolls back, so the local database keeps no demo accounts
+@Transactional // rolls back: the local database keeps no demo accounts
 class DemoServiceTest {
 
     @Autowired DemoService demos;

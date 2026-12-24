@@ -37,15 +37,21 @@ public class SseBroadcaster {
         connections.computeIfAbsent(topic, key -> ConcurrentHashMap.newKeySet()).add(connection);
         connection.emitter().onCompletion(() -> remove(connection));
 
-        // A change pushed between this load and this send waits for the lock, so it can't arrive before the older list
-        synchronized (connection) {
-            List<SdkFlagResponse> flags = snapshotService.load(topic.projectId(), topic.environment());
-            send(connection, SseEmitter.event().name("flags").data(flags));
+        try {
+            // holds the lock from load to send: a newer push can't overtake this list
+            synchronized (connection) {
+                List<SdkFlagResponse> flags = snapshotService.load(topic.projectId(), topic.environment());
+                send(connection, SseEmitter.event().name("flags").data(flags));
+            }
+        } catch (RuntimeException ex) {
+            // onCompletion never runs for an emitter that isn't returned
+            remove(connection);
+            throw ex;
         }
         return connection.emitter();
     }
 
-    // Without fallbackExecution, events from FlagService.create (no transaction) would be dropped
+    // FlagService.create publishes outside a transaction
     @TransactionalEventListener(fallbackExecution = true)
     public void onFlagChanged(FlagChangedEvent event) {
         Set<Connection> listeners = connections.getOrDefault(new Topic(event.projectId(), event.environment()), Set.of());
@@ -77,7 +83,7 @@ public class SseBroadcaster {
         }
     }
 
-    // Open streams would otherwise hold up shutdown until the graceful-shutdown timeout
+    // open streams would hold up shutdown until the graceful-shutdown timeout
     @EventListener(ContextClosedEvent.class)
     public void closeAll() {
         for (Set<Connection> listeners : connections.values()) {

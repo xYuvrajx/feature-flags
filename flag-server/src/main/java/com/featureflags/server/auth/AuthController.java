@@ -26,7 +26,6 @@ public class AuthController {
         this.authService = authService;
     }
 
-    // @Valid runs the checks in AuthRequest before this method is called
     @PostMapping("/auth/register")
     ResponseEntity<TokenResponse> register(@Valid @RequestBody AuthRequest request) {
         TokenResponse response = new TokenResponse(authService.register(request));
@@ -39,7 +38,6 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-    // Needs a token: shows who it belongs to (Spring has already checked it)
     @GetMapping("/me")
     ResponseEntity<UserResponse> me(@AuthenticationPrincipal Jwt jwt) {
         UserResponse response = new UserResponse(Long.valueOf(jwt.getSubject()), jwt.getClaimAsString("email"));

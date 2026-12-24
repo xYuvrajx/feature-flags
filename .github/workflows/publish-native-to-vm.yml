@@ -1,6 +1,5 @@
 name: publish-native-to-vm
 
-# Builds the Linux binary on every server change and deploys it to the Oracle VM
 on:
   push:
     branches: [main]
@@ -11,14 +10,13 @@ on:
       - .github/workflows/publish-native-to-vm.yml
   workflow_dispatch:
 
-# one deploy at a time; a newer push waits for the running one instead of cancelling it
 concurrency:
   group: publish-native-to-vm
   cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: ubuntu-24.04   # same glibc as the VM, or the binary won't start there
+    runs-on: ubuntu-24.04   # same glibc as the VM
     steps:
       - uses: actions/checkout@v7
       - uses: graalvm/setup-graalvm@v1
@@ -26,7 +24,7 @@ jobs:
           java-version: '25'
           distribution: graalvm-community
           cache: maven
-      # Maven Central sometimes refuses GitHub's shared machines for a moment, so fetch Maven itself with retries
+      # Maven Central sometimes refuses GitHub's shared machines for a moment
       - name: Download Maven
         run: for i in 1 2 3 4 5; do ./mvnw -q -v > /dev/null && exit 0; echo "attempt $i failed, retrying"; sleep $((i * 15)); done; exit 1
       - run: ./mvnw -B -pl flag-server -Pnative -DskipTests native:compile
@@ -36,9 +34,9 @@ jobs:
           path: flag-server/target/flag-server
           retention-days: 7
 
-      # The VM's install script reads the binary from stdin, restarts flag-server
-      # and rolls back to the previous binary if the new one doesn't answer
+      # install script rolls back if the new binary doesn't answer
       - name: Deploy to the VM
+        if: github.ref == 'refs/heads/main'
         env:
           VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
           VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}

@@ -20,7 +20,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LoginLimiter loginLimiter;
-    private final String dummyHash; // checked against when the email doesn't exist, so that answer takes as long
+    private final String dummyHash;
 
     public AuthService(UserRepository users, PasswordEncoder passwordEncoder, JwtService jwtService, LoginLimiter loginLimiter) {
         this.users = users;
@@ -30,14 +30,14 @@ public class AuthService {
         this.dummyHash = passwordEncoder.encode("not-a-real-password");
     }
 
-    // Creates the account and logs the user in right away
     public String register(AuthRequest request) {
-        String email = request.email().toLowerCase(); // Bob@x.com and bob@x.com are the same account
+        String email = request.email().toLowerCase();
+        if (email.endsWith(User.DEMO_EMAIL_DOMAIN)) throw fieldError("email", "Addresses ending in @demo.invalid are kept for the demo");
         if (tooLongForBcrypt(request.password())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long: at most 72 bytes, and letters outside English take 2 to 4 bytes each");
         loginLimiter.checkSignUp();
 
         try {
-            User user = users.save(new User(email, passwordEncoder.encode(request.password()))); // store only the hash
+            User user = users.save(new User(email, passwordEncoder.encode(request.password())));
             return jwtService.createToken(user);
         } catch (DataIntegrityViolationException ex) {
             if (ex.getCause() instanceof ConstraintViolationException cause
@@ -48,7 +48,7 @@ public class AuthService {
         }
     }
 
-    // Same answer, in the same time, for "no such email" and "wrong password", so nobody can probe which emails exist
+    // same reply and timing whether or not the email exists
     public String login(AuthRequest request) {
         String email = request.email().toLowerCase();
         loginLimiter.checkLogin(email);
@@ -65,26 +65,32 @@ public class AuthService {
         return jwtService.createToken(found.get());
     }
 
-    // A wrong current password is the form's mistake, so 400: a 401 would make the dashboard log the user out
+    // wrong current password is a 400, not 401: a 401 logs the dashboard out
     public void changePassword(Long userId, ChangePasswordRequest request) {
         User user = users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
+        loginLimiter.checkLogin(user.getEmail());
 
         boolean currentMatches = !tooLongForBcrypt(request.currentPassword()) && passwordEncoder.matches(request.currentPassword(), user.getPasswordHash());
-        if (!currentMatches) throw fieldError("currentPassword", "Current password is wrong");
+        if (!currentMatches) {
+            loginLimiter.loginFailed(user.getEmail());
+            throw fieldError("currentPassword", "Current password is wrong");
+        }
+
+        loginLimiter.loginSucceeded(user.getEmail());
         if (tooLongForBcrypt(request.newPassword())) throw fieldError("newPassword", "Too long: at most 72 bytes, and letters outside English take 2 to 4 bytes each");
 
         user.changePassword(passwordEncoder.encode(request.newPassword()));
         users.save(user);
     }
 
-    // Same "errors" shape as a failed @Valid, so the dashboard can show it under the field
+    // same "errors" shape as a failed @Valid
     private ResponseStatusException fieldError(String field, String message) {
         ResponseStatusException ex = new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
         ex.getBody().setProperty("errors", Map.of(field, message));
         return ex;
     }
 
-    // BCrypt can't take more than 72 bytes, and @Size(max = 72) counts characters, not bytes
+    // BCrypt takes 72 bytes, @Size counts characters
     private boolean tooLongForBcrypt(String password) {
         return password.getBytes(StandardCharsets.UTF_8).length > 72;
     }

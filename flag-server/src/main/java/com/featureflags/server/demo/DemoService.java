@@ -15,14 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
-// A new account for each visitor, so nobody sees another visitor's changes
 @Service
 public class DemoService {
 
-    // The dashboard tells a demo account by this address; .invalid can never be a real one
-    private static final String EMAIL_DOMAIN = "@demo.invalid";
-
-    // Not a BCrypt hash, so no password matches it: the account ends with its first login token
+    // not a BCrypt hash: no password matches, the account ends with its first token
     private static final String NO_LOGIN = "no login";
 
     private static final List<Rule> EVERYONE = List.of();
@@ -43,7 +39,7 @@ public class DemoService {
 
     @Transactional
     public String createAccount() {
-        User user = users.save(new User("demo-" + UUID.randomUUID() + EMAIL_DOMAIN, NO_LOGIN));
+        User user = users.save(new User("demo-" + UUID.randomUUID() + User.DEMO_EMAIL_DOMAIN, NO_LOGIN));
         Long ownerId = user.getId();
         Long projectId = projects.create(ownerId, "Acme Shop").getId();
 
