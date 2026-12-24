@@ -3,8 +3,6 @@ package com.featureflags.client;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -35,7 +33,6 @@ public class FlagClient implements AutoCloseable {
     private final URI streamUri;
     private final String apiKey;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
-    private final JsonMapper jsonMapper = new JsonMapper();
     private final ScheduledExecutorService poller = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "flag-client-poll");
         thread.setDaemon(true);
@@ -53,7 +50,7 @@ public class FlagClient implements AutoCloseable {
     }
 
     public FlagClient(String serverUrl, String apiKey) {
-        // "http://host/" would give "http://host//sdk/v1/flags", which the server doesn't see as /sdk/**
+        // "http://host/" would give "http://host//sdk/v1/flags"
         String baseUrl = serverUrl.replaceAll("/+$", "");
         this.flagsUri = URI.create(baseUrl + "/sdk/v1/flags");
         this.streamUri = URI.create(baseUrl + "/sdk/v1/stream");
@@ -72,6 +69,7 @@ public class FlagClient implements AutoCloseable {
     }
 
     public boolean isEnabled(String flagKey, FlagContext context) {
+        if (context == null) context = new FlagContext(null, null);
         Flag flag = flagsByKey.get(flagKey);
         return RuleEvaluator.isEnabled(flag, context);
     }
@@ -92,8 +90,7 @@ public class FlagClient implements AutoCloseable {
         replaceFlags(fetched.get(), askedAt);
     }
 
-    // The poll and the stream both bring the whole list. A poll answer can arrive after a newer
-    // stream event, so a list asked for before the one we have is dropped instead of undoing that change.
+    // a poll answer can arrive after a newer stream event
     private synchronized void replaceFlags(List<Flag> flags, long askedAt) {
         if (askedAt < flagsAskedAt) return;
         flagsAskedAt = askedAt;
@@ -122,8 +119,7 @@ public class FlagClient implements AutoCloseable {
                 return Optional.empty();
             }
 
-            List<Flag> flags = jsonMapper.readValue(response.body(), new TypeReference<List<Flag>>() {});
-            return Optional.of(flags);
+            return Optional.of(FlagParser.parse(response.body()));
         } catch (IOException | JacksonException ex) {
             log.warn("Could not load flags: {}", ex.toString());
             return Optional.empty();
@@ -133,7 +129,7 @@ public class FlagClient implements AutoCloseable {
         }
     }
 
-    // The server pings every 25 s, so a minute without a single line means the connection is dead
+    // the server pings every 25 s
     private void checkStream() {
         boolean silent = System.nanoTime() - lastLineAt > MAX_SILENCE.toNanos();
         if (!silent) return;
@@ -147,7 +143,7 @@ public class FlagClient implements AutoCloseable {
             readStream();
             if (closed) return;
 
-            // checkStream() ends a dead stream by interrupting this thread; clear it so the pause still happens
+            // clear checkStream()'s interrupt so the pause still happens
             Thread.interrupted();
             try {
                 Thread.sleep(RECONNECT_DELAY);
@@ -190,11 +186,10 @@ public class FlagClient implements AutoCloseable {
         lastLineAt = System.nanoTime();
         if (!line.startsWith("data:")) return;
 
-        List<Flag> flags = jsonMapper.readValue(line.substring("data:".length()), new TypeReference<List<Flag>>() {});
-        replaceFlags(flags, lastLineAt);
+        replaceFlags(FlagParser.parse(line.substring("data:".length())), lastLineAt);
     }
 
-    // A wrong or revoked key stays refused, so asking again every few seconds would only fill the log
+    // a wrong or revoked key stays refused
     private synchronized void stopForRefusedKey() {
         if (closed) return;
 

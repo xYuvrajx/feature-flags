@@ -24,7 +24,7 @@ Use Java 21 or newer. Add this dependency to your `pom.xml`.
 <dependency>
     <groupId>io.github.xyuvrajx</groupId>
     <artifactId>flag-client</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
 </dependency>
 ```
 

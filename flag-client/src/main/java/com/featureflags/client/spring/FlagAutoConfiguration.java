@@ -16,7 +16,7 @@ public class FlagAutoConfiguration {
         String apiKey = properties.apiKey();
         if (apiKey == null || apiKey.isBlank()) throw new IllegalStateException("flags.api-key must be set");
 
-        // Without flags.server-url, FlagClient uses the FLAG_SERVER_URL environment variable or the hosted server
+        // without flags.server-url FlagClient uses FLAG_SERVER_URL or the hosted server
         String serverUrl = properties.serverUrl();
         FlagClient client = serverUrl == null || serverUrl.isBlank() ? new FlagClient(apiKey) : new FlagClient(serverUrl, apiKey);
         client.start();

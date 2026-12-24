@@ -47,7 +47,7 @@ public final class RuleEvaluator {
         return bucket(flagKey, userId) < rule.percent();
     }
 
-    // Same flag + same user gives the same bucket every time, so a user doesn't flip between on and off
+    // same user and flag always land in the same bucket
     static int bucket(String flagKey, String userId) {
         CRC32 crc = new CRC32();
         crc.update((flagKey + ":" + userId).getBytes(StandardCharsets.UTF_8));
