@@ -7,12 +7,19 @@
 
 .create {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 8px;
 }
 
 .create input {
   flex: 1;
+}
+
+/* under the whole row, or right under the field on phones */
+.createError {
+  order: 1;
+  width: 100%;
 }
 
 .muted {
@@ -73,5 +80,9 @@
 @media (max-width: 560px) {
   .create {
     flex-direction: column;
+  }
+
+  .createError {
+    order: 0;
   }
 }

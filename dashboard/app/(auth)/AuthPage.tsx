@@ -37,9 +37,9 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   const otherPage = (isLogin ? "/signup" : "/login") + (next === "/projects" ? "" : `?next=${encodeURIComponent(next)}`);
 
   useEffect(() => {
-    const leavingDemo = !isLogin && tokenUser()?.email.endsWith(DEMO_EMAIL);
-    if (hasToken() && !leavingDemo) {
-      router.replace(nextPage());
+    const isDemo = tokenUser()?.email.endsWith(DEMO_EMAIL);
+    if (hasToken() && (isLogin || !isDemo)) {
+      router.replace(isDemo ? "/projects" : nextPage());
       return;
     }
     setNext(nextPage());
@@ -77,6 +77,8 @@ export default function AuthPage({ mode }: { mode: Mode }) {
       const fields = e.status === 409 ? { email: e.message } : e.fieldErrors;
       setFieldErrors(fields);
       setError(Object.keys(fields).length > 0 ? "" : e.message);
+      const wrongField = fields.email ? "#email" : fields.password || e.status === 401 ? "#password" : null;
+      if (wrongField) form.current?.querySelector<HTMLInputElement>(wrongField)?.focus();
     }
   }
 
@@ -137,7 +139,10 @@ export default function AuthPage({ mode }: { mode: Mode }) {
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setFieldErrors({ ...fieldErrors, email: "" });
+              }}
               required
               maxLength={255}
               aria-invalid={!!fieldErrors.email}
@@ -156,7 +161,10 @@ export default function AuthPage({ mode }: { mode: Mode }) {
               id="password"
               autoComplete={isLogin ? "current-password" : "new-password"}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setFieldErrors({ ...fieldErrors, password: "" });
+              }}
               minLength={8}
               required
               aria-invalid={!!fieldErrors.password}

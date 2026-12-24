@@ -54,6 +54,7 @@
   border-radius: 6px;
   background: var(--bg);
   border: 1px solid var(--muted);
+  forced-color-adjust: none;
 }
 
 .mini::after {
@@ -102,11 +103,17 @@
   color: var(--muted);
 }
 
+/* centered by half the form's height, so a message can't move what is above it */
 .formSide {
+  --half-form: 204px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 48px;
+  padding: max(48px, 50dvh - var(--half-form)) 48px 48px;
+}
+
+.page[data-mode="signup"] .formSide {
+  --half-form: 167px;
 }
 
 .form {
@@ -197,6 +204,10 @@
   .signup:hover {
     background: var(--plane);
   }
+
+  .hint a:hover {
+    color: var(--muted);
+  }
 }
 
 /* phones on their side */
@@ -232,7 +243,6 @@
   }
 
   .formSide {
-    align-items: flex-start;
     padding-block: 28px;
   }
 

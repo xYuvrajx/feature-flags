@@ -21,6 +21,10 @@ export default function RolloutPlay() {
   const sees = (userBucket: number) => on && userBucket < percent;
   const count = USERS.filter((user) => sees(user.bucket)).length;
 
+  let example = "is back on the old one, like everyone";
+  if (on && percent === 100) example = "is one of them, like everyone";
+  else if (on) example = percent > EXAMPLE_BUCKET ? "is one of them, and stays in as you go up" : `joins at ${EXAMPLE_BUCKET + 1}%, and then stays in`;
+
   return (
     <div className={styles.board}>
       <div className={styles.flag}>
@@ -51,7 +55,7 @@ export default function RolloutPlay() {
           <b>{count}</b> of these 100 users see the new checkout
         </p>
         <p>
-          <mark>User {EXAMPLE}</mark> {on ? (percent > EXAMPLE_BUCKET ? "is one of them, and stays in as you go up" : `joins at ${EXAMPLE_BUCKET + 1}%, and then stays in`) : "is back on the old one, like everyone"}
+          <mark>User {EXAMPLE}</mark> {example}
         </p>
       </div>
     </div>

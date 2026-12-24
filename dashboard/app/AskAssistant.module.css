@@ -137,6 +137,12 @@
   gap: 4px 16px;
 }
 
+@media (pointer: coarse) {
+  .failed button {
+    min-height: 44px;
+  }
+}
+
 .form {
   display: flex;
   gap: 8px;

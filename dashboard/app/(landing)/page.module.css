@@ -109,6 +109,11 @@
   color: var(--muted);
 }
 
+/* a failed demo's message takes this line's place */
+.actions:has(:global(.error)) + .small {
+  display: none;
+}
+
 .figures {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -321,6 +326,16 @@
 .credits a {
   padding: 10px 0;
   font-weight: 600;
+}
+
+@media (hover: hover) {
+  .snippet a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .credits a:hover {
+    color: var(--muted);
+  }
 }
 
 .ask {

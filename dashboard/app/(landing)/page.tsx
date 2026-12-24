@@ -14,6 +14,7 @@ const REPO = "https://github.com/xYuvrajx/feature-flags";
 export const metadata: Metadata = {
   title: { absolute: "Feature flags for Java apps" },
   description: "Turn a feature on for one user, one country or 25% of everyone, without redeploying. Try it with a ready-made project, no account needed.",
+  alternates: { canonical: "/" },
 };
 
 export const viewport: Viewport = {
@@ -78,20 +79,22 @@ export default function LandingPage() {
         </main>
       </div>
 
-      <dl className={styles.figures}>
-        <div>
-          <dt>&lt; 1 second</dt>
-          <dd>for a switch to reach every connected app</dd>
-        </div>
-        <div>
-          <dt>0 network calls</dt>
-          <dd>when an app checks a flag</dd>
-        </div>
-        <div>
-          <dt>1% to 100%</dt>
-          <dd>of your users, as fast or slow as you like</dd>
-        </div>
-      </dl>
+      <section aria-label="In numbers">
+        <dl className={styles.figures}>
+          <div>
+            <dt>&lt; 1 second</dt>
+            <dd>for a switch to reach every connected app</dd>
+          </div>
+          <div>
+            <dt>0 network calls</dt>
+            <dd>when an app checks a flag</dd>
+          </div>
+          <div>
+            <dt>1% to 100%</dt>
+            <dd>of your users, as fast or slow as you like</dd>
+          </div>
+        </dl>
+      </section>
 
       <section className={styles.band} aria-labelledby="flip-title">
         <h2 id="flip-title">Flip it here. Your running app follows.</h2>

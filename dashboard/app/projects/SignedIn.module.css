@@ -85,7 +85,18 @@
   text-decoration: none;
 }
 
+/* the name is hidden on small phones */
+@media (pointer: coarse) {
+  .row :global(.wordmark) {
+    min-width: 44px;
+  }
+}
+
 @media (hover: hover) {
+  .demo a:hover {
+    text-decoration-thickness: 2px;
+  }
+
   .navLink:hover {
     color: var(--muted);
   }

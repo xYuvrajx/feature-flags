@@ -79,6 +79,11 @@
   border-bottom: 1px solid var(--rule);
 }
 
+.row:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
 .row :global(.error) {
   margin-top: 6px;
 }
@@ -175,7 +180,7 @@
 
   .head,
   .row {
-    grid-template-columns: minmax(0, 1fr) 96px 96px;
+    grid-template-columns: minmax(0, 1fr) 108px 108px;
     gap: 10px;
   }
 }

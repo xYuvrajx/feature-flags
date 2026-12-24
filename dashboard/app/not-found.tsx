@@ -9,10 +9,10 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <main className={styles.page}>
-      <p className="wordmark">
+      <Link href="/" className="wordmark">
         <span className="toggle-glyph" />
         feature-flags
-      </p>
+      </Link>
       <div>
         <p className="eyebrow">404</p>
         <h1>Page not found</h1>

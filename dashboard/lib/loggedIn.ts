@@ -8,9 +8,9 @@ export const SKIP_WHEN_LOGGED_IN = `try {
   const token = localStorage.getItem("${TOKEN_KEY}");
   if (token) {
     const { exp, email } = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    const leavingDemo = location.pathname === "/signup" && email.endsWith("${DEMO_EMAIL}");
+    const isDemo = email.endsWith("${DEMO_EMAIL}");
     const next = new URLSearchParams(location.search).get("next") ?? "";
     if (exp * 1000 < Date.now()) localStorage.removeItem("${TOKEN_KEY}");
-    else if (!leavingDemo) location.replace(${NEXT_PAGE}.test(next) ? next : "/projects");
+    else if (!isDemo || location.pathname !== "/signup") location.replace(!isDemo && ${NEXT_PAGE}.test(next) ? next : "/projects");
   }
 } catch {}`;

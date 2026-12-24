@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api";
+import { ignoreHeldEnter } from "@/lib/keyboard";
 import type { Environment, Flag, Rule } from "@/lib/types";
 import styles from "./RulesEditor.module.css";
 
@@ -14,7 +15,7 @@ type Props = {
   projectId: string;
   flag: Flag;
   environment: Environment;
-  onEdit: () => void;
+  onEdit: (edited: boolean) => void;
   onSaving: (saving: boolean) => void;
   onSaved: (rules: Rule[]) => void;
   onClose: () => void;
@@ -39,7 +40,7 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
 
   function edit(value: string) {
     setText(value);
-    onEdit();
+    onEdit(value !== toText(flag.rules[environment]));
   }
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
@@ -132,10 +133,12 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
         aria-describedby={describedBy}
         value={text}
         onChange={(e) => edit(e.target.value)}
+        // the Enter that opened the editor may still be held down
+        onKeyDown={ignoreHeldEnter}
         placeholder="No rules. Insert example shows the format."
         spellCheck={false}
         readOnly={saving}
-        rows={7}
+        rows={Math.min(16, Math.max(7, text.split("\n").length + 1))}
       />
 
       {errors.length > 0 && (

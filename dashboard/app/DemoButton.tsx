@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError, hasToken, saveToken } from "@/lib/api";
 import type { Project } from "@/lib/types";
 import styles from "./DemoButton.module.css";
+
+declare global {
+  interface Window {
+    demoPressed?: boolean;
+  }
+}
 
 export default function DemoButton({ className }: { className?: string }) {
   const router = useRouter();
@@ -26,9 +32,16 @@ export default function DemoButton({ className }: { className?: string }) {
     }
   }
 
+  // false, not undefined: from here on the button starts the demo itself
+  useEffect(() => {
+    const pressedEarly = window.demoPressed;
+    window.demoPressed = false;
+    if (pressedEarly) start();
+  }, []);
+
   return (
     <>
-      <button type="button" className={className} aria-disabled={busy} onClick={start}>
+      <button type="button" data-demo className={className} aria-disabled={busy} onClick={start}>
         {busy ? "Opening demo…" : "Try the demo"}
       </button>
       {error && (

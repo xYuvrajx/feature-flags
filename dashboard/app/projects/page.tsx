@@ -3,14 +3,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, tokenUser } from "@/lib/api";
 import { ignoreHeldEnter } from "@/lib/keyboard";
 import type { Project } from "@/lib/types";
 import styles from "./page.module.css";
 
+// Back lands on a full list, so the browser can restore the scroll position
+let lastProjects: { userId?: number; list: Project[] } | null = null;
+
 export default function ProjectsPage() {
   const router = useRouter();
-  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [projects, setProjects] = useState(() => (lastProjects && lastProjects.userId === tokenUser()?.id ? lastProjects.list : null));
   const [loadError, setLoadError] = useState("");
   const [name, setName] = useState("");
   const [createError, setCreateError] = useState("");
@@ -21,6 +24,7 @@ export default function ProjectsPage() {
     setLoadError("");
     try {
       const list = await api<Project[]>("/projects");
+      lastProjects = { userId: tokenUser()?.id, list };
       setProjects(list);
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
@@ -49,6 +53,7 @@ export default function ProjectsPage() {
 
     try {
       const project = await api<Project>("/projects", { method: "POST", body: { name: trimmed } });
+      lastProjects = null;
       router.push(`/projects/${project.id}`);
     } catch (e) {
       setBusy(false);
@@ -69,21 +74,25 @@ export default function ProjectsPage() {
           aria-label="New project name"
           placeholder="Name, e.g. Web shop"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            setCreateError("");
+            setNameInvalid(false);
+          }}
           maxLength={100}
           required
           aria-invalid={nameInvalid}
           aria-describedby={createError ? "create-error" : undefined}
         />
+        {createError && (
+          <p id="create-error" className={`error ${styles.createError}`} role="alert">
+            {createError}
+          </p>
+        )}
         <button type="submit" aria-disabled={busy}>
           Create project
         </button>
       </form>
-      {createError && (
-        <p id="create-error" className="error" role="alert">
-          {createError}
-        </p>
-      )}
 
       {loadError && (
         <div className={styles.loadError}>

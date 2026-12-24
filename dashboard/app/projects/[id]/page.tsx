@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { api, ApiError, TOKEN_KEY } from "@/lib/api";
+import { api, ApiError, tokenUser } from "@/lib/api";
 import { ignoreHeldEnter } from "@/lib/keyboard";
 import { ENVIRONMENTS, type Environment, type Flag, type Project } from "@/lib/types";
 import Switch from "../../Switch";
@@ -27,7 +27,7 @@ export default function ProjectPage() {
   const [createError, setCreateError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
-  const [added, setAdded] = useState("");
+  const [added, setAdded] = useState<Flag | null>(null);
 
   const [saving, setSaving] = useState<string[]>([]);
   const [switchError, setSwitchError] = useState<{ flagId: number; message: string } | null>(null);
@@ -68,10 +68,10 @@ export default function ProjectPage() {
   // unsaved rules: ask before a link, Log out, Back, a reload or closing the tab
   useEffect(() => {
     if (!rulesEdited) return;
-    const token = localStorage.getItem(TOKEN_KEY);
+    const userId = tokenUser()?.id;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      // no prompt when the token changed: these rules can't be saved from here anyway
-      if (localStorage.getItem(TOKEN_KEY) === token) event.preventDefault();
+      // no prompt after a logout or for another user: these rules can't be saved from here anyway
+      if (tokenUser()?.id === userId) event.preventDefault();
     };
     const onLinkClick = (event: MouseEvent) => {
       const link = (event.target as Element).closest("a[href], [data-logout]");
@@ -102,7 +102,7 @@ export default function ProjectPage() {
 
     const trimmedKey = key.trim();
     if (!trimmedKey) {
-      setAdded("");
+      setAdded(null);
       setFieldErrors({ key: "enter a key, like new-checkout" });
       return;
     }
@@ -116,9 +116,9 @@ export default function ProjectPage() {
       setDescription("");
       // same order as the server's list
       setFlags((current) => current && [...current, created].sort((a, b) => (a.key < b.key ? -1 : 1)));
-      setAdded(created.key);
+      setAdded(created);
     } catch (e) {
-      setAdded("");
+      setAdded(null);
       if (!(e instanceof ApiError)) throw e;
       const errors = e.status === 409 ? { key: "already used by another flag in this project" } : e.fieldErrors;
       setFieldErrors(errors);
@@ -141,6 +141,11 @@ export default function ProjectPage() {
       updateFlag(flag.id, (f) => ({ ...f, enabled: { ...f.enabled, [environment]: updated.enabled[environment] } }));
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
+      // the server may have saved it even though its answer got lost
+      const list = e.status === 0 ? await api<Flag[]>(`/projects/${id}/flags`).catch(() => null) : null;
+      const saved = list?.find((f) => f.id === flag.id);
+      if (saved) updateFlag(flag.id, (f) => ({ ...f, enabled: { ...f.enabled, [environment]: saved.enabled[environment] } }));
+      if (saved?.enabled[environment] === enabled) return;
       setSwitchError({ flagId: flag.id, message: `Couldn't switch ${environment} ${enabled ? "on" : "off"}: ${e.message}` });
     } finally {
       setSaving((current) => current.filter((c) => c !== cell));
@@ -223,7 +228,10 @@ export default function ProjectPage() {
             className="mono"
             placeholder="e.g. new-checkout"
             value={key}
-            onChange={(e) => setKey(e.target.value)}
+            onChange={(e) => {
+              setKey(e.target.value);
+              setFieldErrors(({ key: _, ...others }) => others);
+            }}
             maxLength={100}
             spellCheck={false}
             autoCapitalize="off"
@@ -247,7 +255,10 @@ export default function ProjectPage() {
           <input
             placeholder="What it turns on (optional)"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              setFieldErrors(({ description: _, ...others }) => others);
+            }}
             maxLength={255}
             aria-invalid={!!fieldErrors.description}
           />
@@ -268,7 +279,11 @@ export default function ProjectPage() {
       )}
       {added && (
         <p className={`notice ${styles.added}`} role="status">
-          Added <code>{added}</code>. It starts switched off in DEV and PROD.
+          Added{" "}
+          <button type="button" className="link" onClick={() => document.getElementById(`flag-${added.id}`)?.focus()}>
+            <code>{added.key}</code>
+          </button>
+          . It starts switched off in DEV and PROD.
         </p>
       )}
 
@@ -288,7 +303,7 @@ export default function ProjectPage() {
 
           {flags.map((flag) => (
             <Fragment key={flag.id}>
-              <div className={styles.row} role="row">
+              <div id={`flag-${flag.id}`} tabIndex={-1} className={styles.row} role="row">
                 <div role="cell">
                   <div className={styles.key}>{flag.key}</div>
                   {flag.description && <div className={styles.description}>{flag.description}</div>}
@@ -300,6 +315,7 @@ export default function ProjectPage() {
                 </div>
                 {ENVIRONMENTS.map((environment) => {
                   const ruleCount = flag.rules[environment].length;
+                  const busy = saving.includes(`${flag.id}:${environment}`);
                   return (
                     <div key={environment} className={styles.envCell} role="cell">
                       <span className={styles.envName} aria-hidden="true">
@@ -308,11 +324,11 @@ export default function ProjectPage() {
                       <Switch
                         on={flag.enabled[environment]}
                         label={`${flag.key} in ${environment}`}
-                        busy={saving.includes(`${flag.id}:${environment}`)}
+                        busy={busy}
                         onChange={(enabled) => setEnabled(flag, environment, enabled)}
                       />
                       <span className={flag.enabled[environment] ? styles.stateOn : styles.stateOff}>
-                        {flag.enabled[environment] ? "On" : "Off"}
+                        {busy ? "Saving…" : flag.enabled[environment] ? "On" : "Off"}
                       </span>
                       <button
                         type="button"
@@ -338,7 +354,7 @@ export default function ProjectPage() {
                       projectId={id}
                       flag={flag}
                       environment={editing.environment}
-                      onEdit={() => setRulesEdited(true)}
+                      onEdit={setRulesEdited}
                       onSaving={setRulesSaving}
                       onSaved={(rules) => updateFlag(flag.id, (f) => ({ ...f, rules: { ...f.rules, [editing.environment]: rules } }))}
                       onClose={closeRules}

@@ -24,7 +24,8 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
       return;
     }
     setReady(true);
-    setUser(tokenUser());
+    const signedIn = tokenUser();
+    setUser(signedIn);
 
     // the session check: a 401 logs out, any other failure keeps the token's user
     api<User>("/me")
@@ -35,7 +36,7 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
     const onStorage = (event: StorageEvent) => {
       if (event.key !== TOKEN_KEY) return;
       if (event.newValue === null) window.location.replace(`/login?expired&next=${encodeURIComponent(window.location.pathname)}`);
-      else window.location.reload();
+      else if (tokenUser()?.id !== signedIn?.id) window.location.reload();
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -43,15 +44,15 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
 
   return (
     <UserContext value={user}>
-      {isDemo && (
-        <p className={styles.demo}>
-          <span>Demo account: change anything you like</span>
-          <a href="/signup" onClick={signUp}>
-            Create your own account
-          </a>
-        </p>
-      )}
       <header className={styles.topbar}>
+        {isDemo && (
+          <p className={styles.demo}>
+            <span>Demo account: change anything you like</span>
+            <a href="/signup" onClick={signUp}>
+              Create your own account
+            </a>
+          </p>
+        )}
         <div className={styles.row}>
           <Link href="/projects" className="wordmark">
             <span className="toggle-glyph" />

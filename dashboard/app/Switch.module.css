@@ -42,6 +42,12 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .switch::after {
+    transition: none;
+  }
+}
+
 /* finger-sized target */
 @media (pointer: coarse) {
   .switch::before {

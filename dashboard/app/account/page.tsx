@@ -2,7 +2,7 @@
 
 import { useContext, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, DEMO_EMAIL } from "@/lib/api";
 import { ignoreHeldEnter } from "@/lib/keyboard";
 import PasswordInput from "../PasswordInput";
 import { UserContext } from "../projects/SignedIn";
@@ -39,6 +39,21 @@ export default function AccountPage() {
     }
   }
 
+  if (user?.email.endsWith(DEMO_EMAIL)) {
+    return (
+      <main>
+        <p className="eyebrow">
+          <Link href="/projects" className="crumb">
+            Projects
+          </Link>{" "}
+          / Account
+        </p>
+        <h1>Account</h1>
+        <p className={styles.intro}>This is a demo account, so there is no password to change.</p>
+      </main>
+    );
+  }
+
   return (
     <main>
       <p className="eyebrow">
@@ -69,7 +84,11 @@ export default function AccountPage() {
               id="current-password"
               autoComplete="current-password"
               value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
+              onChange={(e) => {
+                setCurrentPassword(e.target.value);
+                setError("");
+                setFieldErrors(({ currentPassword: _, ...others }) => others);
+              }}
               required
               aria-invalid={!!fieldErrors.currentPassword}
               aria-describedby={fieldErrors.currentPassword ? "current-password-error" : undefined}
@@ -87,7 +106,10 @@ export default function AccountPage() {
               id="new-password"
               autoComplete="new-password"
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                setFieldErrors(({ newPassword: _, ...others }) => others);
+              }}
               minLength={8}
               required
               aria-invalid={!!fieldErrors.newPassword}

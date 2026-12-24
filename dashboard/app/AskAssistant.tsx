@@ -31,6 +31,8 @@ export default function AskAssistant({ className, children }: { className?: stri
   async function ask(question: string) {
     if (busy) return;
     setBusy(true);
+    // the pressed button goes away, on phones the keyboard would cover the answer
+    if (window.matchMedia("(pointer: fine)").matches) input.current?.focus();
     setEntries((all) => [...all.filter((entry) => !entry.error), { question }]);
 
     const result = await send(question);

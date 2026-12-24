@@ -63,7 +63,7 @@ type Options = {
 };
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
-  // the server answers an odd address with a 401, which would log you out
+  // an odd id in the address, like /projects/1;
   if (!/^[\w/-]+$/.test(path)) throw new ApiError(400, "This address isn't valid.");
 
   // a 401 from /auth/ means wrong password, not expired session
