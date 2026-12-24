@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// A trailing slash would make //api/... URLs, which the server rejects
+// a trailing slash would make //api/... URLs, which the server rejects
 const flagServerUrl = (process.env.FLAG_SERVER_URL ?? "http://localhost:8091").replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {

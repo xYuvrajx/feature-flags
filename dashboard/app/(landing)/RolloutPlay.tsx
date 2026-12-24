@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { bucket } from "@/lib/rollout";
 import Switch from "../Switch";
 import styles from "./RolloutPlay.module.css";
@@ -10,10 +10,13 @@ const EXAMPLE = 42;
 const USERS = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, bucket: bucket(FLAG, String(i + 1)) }));
 const EXAMPLE_BUCKET = USERS[EXAMPLE - 1].bucket;
 
-// A hundred real answers from the rollout rule, one toggle per user
 export default function RolloutPlay() {
   const [on, setOn] = useState(true);
   const [percent, setPercent] = useState(25);
+  const slider = useRef<HTMLInputElement>(null);
+
+  // the slider can be moved before React is ready
+  useEffect(() => setPercent(Number(slider.current?.value)), []);
 
   const sees = (userBucket: number) => on && userBucket < percent;
   const count = USERS.filter((user) => sees(user.bucket)).length;
@@ -32,7 +35,7 @@ export default function RolloutPlay() {
         <span>
           Show it to <b>{percent}%</b> of users
         </span>
-        <input type="range" min={0} max={100} value={percent} onChange={(e) => setPercent(Number(e.target.value))} style={{ "--filled": `${percent}%` } as CSSProperties} />
+        <input ref={slider} type="range" min={0} max={100} value={percent} onChange={(e) => setPercent(Number(e.target.value))} style={{ "--filled": `${percent}%` } as CSSProperties} />
       </label>
 
       <div className={styles.users} aria-hidden="true">

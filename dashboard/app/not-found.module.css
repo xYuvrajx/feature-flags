@@ -17,7 +17,7 @@
   text-wrap: balance;
 }
 
-/* A link that looks like the dashboard's buttons */
+/* a link that looks like the dashboard's buttons */
 .button {
   display: inline-flex;
   align-items: center;

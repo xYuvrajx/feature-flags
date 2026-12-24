@@ -44,7 +44,7 @@ export default function ApiKeys({ projectId }: { projectId: string }) {
     load();
   }, [projectId]);
 
-  // Scrolling first keeps the box's title in view on small phones; focus alone would cut it off
+  // scroll first: focus alone cuts off the box's title on small phones
   useEffect(() => {
     if (!created) return;
     createdBox.current?.scrollIntoView({ block: "nearest" });
@@ -90,7 +90,7 @@ export default function ApiKeys({ projectId }: { projectId: string }) {
     }
   }
 
-  // Back to Name for keyboard users only (detail is 0 for Enter or Space); a tap shouldn't open the phone's keyboard
+  // detail is 0 for Enter or Space; a tap shouldn't open the phone's keyboard
   function closeCreated(event: MouseEvent) {
     setCreated(null);
     if (event.detail === 0) nameInput.current?.focus();
@@ -103,7 +103,7 @@ export default function ApiKeys({ projectId }: { projectId: string }) {
     setCancelled(null);
   }
 
-  // The key's Revoke button comes back with autoFocus, so keyboard users land where they were
+  // the key's Revoke button comes back with autoFocus
   function cancelRevoke(apiKey: ApiKey) {
     if (revoking) return;
     setConfirming(null);
@@ -120,7 +120,7 @@ export default function ApiKeys({ projectId }: { projectId: string }) {
       setCreated((current) => (current?.id === apiKey.id ? null : current));
       await load();
       setConfirming(null);
-      // Focus goes to the row, unless the user moved on elsewhere during a slow revoke
+      // focus goes to the row, unless the user moved on during a slow revoke
       const row = document.getElementById(`key-${apiKey.id}`);
       const active = document.activeElement;
       if (active === document.body || row?.contains(active)) row?.focus();

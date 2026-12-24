@@ -1,4 +1,3 @@
-/* No top border: the flag's row above already draws that line */
 .panel {
   display: flex;
   flex-direction: column;
@@ -19,7 +18,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Moves the key to the next line whole, with its environment, instead of splitting it at a dash */
+/* the key wraps whole, with its environment, not at a dash */
 .subject {
   display: inline-block;
   text-wrap: wrap;
@@ -69,7 +68,6 @@
   gap: 12px 20px;
 }
 
-/* A finger needs the links as tall as Save rules */
 @media (pointer: coarse) {
   .actions :global(.link) {
     min-height: 44px;

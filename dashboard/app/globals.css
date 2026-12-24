@@ -1,5 +1,5 @@
-/* Same design system as the project's plan page: black and white, square corners, one yellow highlight.
-   The logo and the flag switches keep the green rounded toggle. */
+/* same look as the plan page: black and white, square corners, one yellow highlight
+   the logo and the flag switches keep the green rounded toggle */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #1a1a19);
@@ -21,7 +21,7 @@
   --gutter: 24px;
 }
 
-/* The signed-in header needs the room on the smallest phones */
+/* the signed-in header needs the room on the smallest phones */
 @media (max-width: 359px) {
   :root {
     --gutter: 16px;
@@ -32,7 +32,7 @@
   box-sizing: border-box;
 }
 
-/* Room for the flag table's sticky header when focus scrolls the page */
+/* room for the flag table's sticky header */
 html {
   scroll-padding-top: 52px;
 }
@@ -69,8 +69,9 @@ h2 {
   line-height: 1.15;
 }
 
-/* A page's heading gets focus from code, for screen readers; it isn't something to click */
-h1:focus {
+/* headings get focus from code, for screen readers */
+h1:focus,
+h2:focus {
   outline: none;
 }
 
@@ -103,7 +104,7 @@ a:focus-visible {
   min-height: 24px;
 }
 
-/* A finger-sized target that takes no more room, and keeps the focus ring off the heading under it */
+/* finger-sized target that takes no more room */
 @media (pointer: coarse) {
   .crumb {
     position: relative;
@@ -173,7 +174,7 @@ label {
   font-weight: 600;
 }
 
-/* Label, field and message, for fields a label can't wrap: a wrapped button's text would join the field's name */
+/* for fields a label can't wrap: a wrapped button's text would join the field's name */
 .field {
   display: flex;
   flex-direction: column;
@@ -216,7 +217,7 @@ textarea[aria-invalid="true"]:focus {
   outline-color: var(--error);
 }
 
-/* Drawn by us: native selects differ in height and look per browser, and Safari ignores their padding */
+/* native selects differ per browser, and Safari ignores their padding */
 select {
   appearance: none;
   padding-right: 34px;
@@ -226,7 +227,7 @@ select {
   cursor: pointer;
 }
 
-/* Same 16 px as the fields, so a button and a field side by side are the same height */
+/* same 16 px as the fields: side by side they are the same height */
 button {
   font-family: var(--sans);
   font-size: 16px;
@@ -245,7 +246,7 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* Busy buttons use aria-disabled, not disabled: a disabled button drops keyboard focus */
+/* aria-disabled, not disabled: a disabled button drops keyboard focus */
 button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
@@ -277,7 +278,7 @@ button.link {
   text-underline-offset: 3px;
 }
 
-/* Touch screens keep :hover after a tap, which would leave a tapped button grey */
+/* touch screens keep :hover after a tap */
 @media (hover: hover) {
   button:hover:not([aria-disabled="true"]) {
     background: var(--muted);
@@ -324,7 +325,7 @@ button.link {
   overflow-wrap: anywhere;
 }
 
-/* The server's field messages start in lowercase, like "must be 8 to 72 characters" */
+/* the server's field messages start in lowercase */
 .error::first-letter {
   text-transform: uppercase;
 }

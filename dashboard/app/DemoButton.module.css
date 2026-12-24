@@ -1,6 +1,11 @@
-/* A full row under all the buttons, in a grid or a wrapping flex row */
+/* a full row under all the buttons, in a grid or a wrapping flex row */
 .error {
   order: 1;
   grid-column: 1 / -1;
   flex-basis: 100%;
+}
+
+/* an old message keeps its room while the demo is tried again */
+button[aria-disabled="true"] ~ .error {
+  visibility: hidden;
 }

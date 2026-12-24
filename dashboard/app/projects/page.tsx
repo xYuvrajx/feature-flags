@@ -54,7 +54,6 @@ export default function ProjectsPage() {
       setBusy(false);
       if (!(e instanceof ApiError)) throw e;
       setCreateError(e.fieldErrors.name ?? e.message);
-      // A taken or invalid name is the field's fault; a network or server failure isn't
       setNameInvalid(e.status === 400 || e.status === 409);
     }
   }

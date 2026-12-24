@@ -1,4 +1,3 @@
-/* Same shape and green as the logo */
 .switch {
   position: relative;
   width: 44px;
@@ -43,7 +42,7 @@
   }
 }
 
-/* A finger-sized target */
+/* finger-sized target */
 @media (pointer: coarse) {
   .switch::before {
     content: "";

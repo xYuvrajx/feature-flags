@@ -27,10 +27,13 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
   const id = useId();
 
   useEffect(() => {
     form.current?.scrollIntoView({ block: "nearest" });
+    // on a small screen the panel is taller than the window
+    actions.current?.scrollIntoView({ block: "nearest" });
     editor.current?.focus({ preventScroll: true });
   }, []);
 
@@ -56,10 +59,10 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
       showInvalid("Rules must be a list: [ {…}, {…} ]");
       return;
     }
-    // The server refuses these too, but can only say it couldn't read the rules
-    const fraction = rules.findIndex((rule) => typeof rule?.percent === "number" && !Number.isInteger(rule.percent));
-    if (fraction >= 0) {
-      showInvalid(`Rule ${fraction + 1} percent: use a whole number from 0 to 100`);
+    const problems = rules.flatMap((rule, i) => typeProblems(rule).map((problem) => `Rule ${i + 1} ${problem}`));
+    if (problems.length > 0) {
+      setErrors(problems);
+      setInvalid(true);
       return;
     }
 
@@ -75,7 +78,6 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
     } catch (e) {
       if (!(e instanceof ApiError)) throw e;
       setErrors(toMessages(e));
-      // Only a 400 is about the rules themselves; a network or server failure isn't
       setInvalid(e.status === 400);
     } finally {
       setSaving(false);
@@ -146,7 +148,7 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
         </div>
       )}
 
-      <div className={styles.actions}>
+      <div ref={actions} className={styles.actions}>
         <button type="submit" aria-disabled={saving}>
           Save rules
         </button>
@@ -179,7 +181,20 @@ export default function RulesEditor({ projectId, flag, environment, onEdit, onSa
   );
 }
 
-// One rule per line, spaced like the example, reads better than JSON.stringify's fully expanded output
+// JSON.parse rounds long numeric ids, so ids and values have to be text
+function typeProblems(rule: Record<string, unknown> | null) {
+  const { users, values, operator, percent } = rule ?? {};
+  const notText = (list: unknown) => Array.isArray(list) && list.some((entry) => typeof entry !== "string");
+
+  const problems: string[] = [];
+  if (notText(users)) problems.push('users: put each id in quotes, like "42"');
+  if (operator != null && operator !== "IN" && operator !== "NOT_IN") problems.push('operator: use "IN" or "NOT_IN"');
+  if (notText(values)) problems.push('values: put each value in quotes, like "IN"');
+  if (percent != null && !Number.isInteger(percent)) problems.push("percent: use a whole number from 0 to 100");
+  return problems;
+}
+
+// one rule per line, spaced like the example
 function toText(rules: Rule[]) {
   if (rules.length === 0) return "";
 
@@ -188,18 +203,18 @@ function toText(rules: Rule[]) {
 }
 
 function toMessages(error: ApiError) {
-  // Several blank entries in one list come back as several identical lines
+  // several blank entries in one list come back as identical lines
   const fieldMessages = Object.entries(error.fieldErrors).map(([field, message]) => `${fieldName(field)}: ${message}`);
   if (fieldMessages.length > 0) return [...new Set(fieldMessages)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-  // Spring's message for JSON it can't map, e.g. "user" instead of "users" or "in" instead of "IN"
+  // Spring's message for JSON it can't map
   if (error.message === "Failed to read request") {
     return ["The server couldn't read these rules. Check the field names (users, attribute, operator, values, percent), that lists use [ ], and that operator is IN or NOT_IN."];
   }
   return [error.message];
 }
 
-// "rules[2].users[0]" → "Rule 3 users"
+// "rules[2].users[0]" -> "Rule 3 users"
 function fieldName(field: string) {
   return field
     .replace(/^rules\[(\d+)\]\.?/, (_, index) => `Rule ${Number(index) + 1} `)

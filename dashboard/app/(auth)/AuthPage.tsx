@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, ApiError, hasToken, saveToken } from "@/lib/api";
+import { api, ApiError, DEMO_EMAIL, hasToken, saveToken, tokenUser } from "@/lib/api";
 import { ignoreHeldEnter } from "@/lib/keyboard";
+import { NEXT_PAGE } from "@/lib/loggedIn";
 import DemoButton from "../DemoButton";
 import PasswordInput from "../PasswordInput";
 import styles from "./AuthPage.module.css";
@@ -17,10 +18,9 @@ const exampleFlags = [
   { key: "search-v2", dev: false, prod: false },
 ];
 
-// Back to the page that sent you here. Only our own pages, so a crafted link can't send you to another site.
 function nextPage() {
   const next = new URLSearchParams(window.location.search).get("next") ?? "";
-  return next.startsWith("/projects") || next.startsWith("/account") ? next : "/projects";
+  return NEXT_PAGE.test(next) ? next : "/projects";
 }
 
 export default function AuthPage({ mode }: { mode: Mode }) {
@@ -37,7 +37,8 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   const otherPage = (isLogin ? "/signup" : "/login") + (next === "/projects" ? "" : `?next=${encodeURIComponent(next)}`);
 
   useEffect(() => {
-    if (hasToken()) {
+    const leavingDemo = !isLogin && tokenUser()?.email.endsWith(DEMO_EMAIL);
+    if (hasToken() && !leavingDemo) {
       router.replace(nextPage());
       return;
     }
@@ -45,9 +46,15 @@ export default function AuthPage({ mode }: { mode: Mode }) {
     const params = new URLSearchParams(window.location.search);
     if (params.has("unsaved")) setNotice("Your session ended before your last change was saved. Log in and make it again.");
     else if (params.has("expired")) setNotice("Your session has ended. Log in again, or start a new demo.");
-  }, [router]);
+  }, [router, isLogin]);
 
-  // On touch screens this would open the keyboard over the page
+  // the fields can be filled in before React is ready
+  useEffect(() => {
+    setEmail(form.current?.querySelector<HTMLInputElement>("#email")?.value ?? "");
+    setPassword(form.current?.querySelector<HTMLInputElement>("#password")?.value ?? "");
+  }, []);
+
+  // on touch screens this would open the keyboard over the page
   useEffect(() => {
     const typing = document.activeElement instanceof HTMLInputElement;
     if (!typing && matchMedia("(pointer: fine)").matches) form.current?.querySelector("input")?.focus();
@@ -57,17 +64,15 @@ export default function AuthPage({ mode }: { mode: Mode }) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
-    setNotice("");
-    setError("");
-    setFieldErrors({});
 
-    // On success busy stays on until the next page replaces this one, so a second click can't send it again
+    // on success busy stays on until the next page replaces this one
     try {
       const response = await api<{ token: string }>(isLogin ? "/auth/login" : "/auth/register", { method: "POST", body: { email, password } });
       saveToken(response.token);
       router.replace(nextPage());
     } catch (e) {
       setBusy(false);
+      setNotice("");
       if (!(e instanceof ApiError)) throw e;
       const fields = e.status === 409 ? { email: e.message } : e.fieldErrors;
       setFieldErrors(fields);
@@ -108,7 +113,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
       </section>
 
       <section className={styles.formSide}>
-        <form ref={form} className={`stack ${styles.form}`} onSubmit={handleSubmit} onKeyDown={ignoreHeldEnter}>
+        <form ref={form} className={`stack ${styles.form}`} onSubmit={handleSubmit} onKeyDown={ignoreHeldEnter} aria-busy={busy}>
           <div>
             <h1>{isLogin ? "Log in" : "Create an account"}</h1>
             {isLogin ? (

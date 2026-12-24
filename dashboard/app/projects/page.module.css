@@ -15,7 +15,6 @@
   flex: 1;
 }
 
-/* Loading, empty and error states sit where the list will be */
 .muted {
   margin: 32px 0 0;
   color: var(--muted);

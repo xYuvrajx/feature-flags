@@ -2,7 +2,7 @@
   width: calc(100% - 32px);
   max-width: 480px;
   max-height: min(640px, calc(100dvh - 48px));
-  /* In the corner, so the input stays put while answers grow upwards */
+  /* the input stays put while answers grow upwards */
   margin: auto 24px 24px auto;
   padding: 0;
   overflow: hidden;
@@ -113,7 +113,7 @@
   color: var(--muted);
 }
 
-/* The logo's toggle flips until the answer is here */
+/* the logo's toggle flips until the answer is here */
 .waiting span::after {
   animation: flip 0.7s ease-in-out infinite alternate;
 }
@@ -154,7 +154,7 @@
   color: var(--muted);
 }
 
-/* Bottom sheet on phones */
+/* bottom sheet on phones */
 @media (max-width: 639px) {
   .dialog {
     width: 100%;

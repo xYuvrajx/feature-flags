@@ -1,5 +1,4 @@
-// The same sum flag-client does in RuleEvaluator: CRC32(flagKey + ":" + userId) % 100.
-// A user's bucket never changes, so raising the percentage only ever adds users.
+// same sum as flag-client's RuleEvaluator: CRC32(flagKey + ":" + userId) % 100
 export function bucket(flagKey: string, userId: string) {
   return crc32(`${flagKey}:${userId}`) % 100;
 }

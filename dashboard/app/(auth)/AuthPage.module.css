@@ -8,7 +8,7 @@
   padding: 0;
 }
 
-/* Content sits in a column centered in its half, like the form on the other side */
+/* a column centered in its half, like the form on the other side */
 .brand {
   display: flex;
   flex-direction: column;
@@ -114,6 +114,11 @@
   max-width: 360px;
 }
 
+/* an old message keeps its room while the form is sent again */
+.form[aria-busy="true"] :global(.error) {
+  visibility: hidden;
+}
+
 .hint {
   margin: 6px 0 0;
   color: var(--muted);
@@ -140,7 +145,7 @@
   line-height: 1.15;
 }
 
-/* A finger-sized target that doesn't move the text */
+/* finger-sized target that doesn't move the text */
 .hint a {
   padding: 10px 0;
   font-weight: 600;
@@ -154,7 +159,6 @@
   margin-top: 6px;
 }
 
-/* A line on each side of the words */
 .newHere p:first-child {
   display: flex;
   grid-column: 1 / -1;
@@ -177,7 +181,7 @@
   padding: 10px 8px;
 }
 
-/* A link that matches button.secondary */
+/* a link that matches button.secondary */
 .signup {
   display: flex;
   align-items: center;
@@ -195,7 +199,7 @@
   }
 }
 
-/* Phones on their side: keep the tagline up by the logo, level with the form */
+/* phones on their side */
 @media (max-height: 500px) {
   .brand {
     justify-content: flex-start;
@@ -207,7 +211,7 @@
   }
 }
 
-/* One column: the grey top holds the logo, the tagline and, at login, a few flags */
+/* one column */
 @media (max-width: 820px) {
   .page {
     grid-template-columns: minmax(0, 1fr);
@@ -250,7 +254,7 @@
   }
 }
 
-/* Short phones: the form comes first */
+/* short phones: the form comes first */
 @media (max-width: 820px) and (max-height: 599px) {
   .board {
     display: none;

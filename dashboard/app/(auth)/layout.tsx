@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
+import { SKIP_WHEN_LOGGED_IN } from "@/lib/loggedIn";
 
-// Phone browsers colour their status bar to match the grey top of the page
+// phone status bar matches the grey top of the page
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#d8d8d4" },
@@ -8,6 +9,14 @@ export const viewport: Viewport = {
   ],
 };
 
+// a form sent before React is ready would reload the page and empty it
+const HOLD_FORM = `addEventListener("submit", (event) => event.preventDefault());`;
+
 export default function AuthLayout({ children }: LayoutProps<"/">) {
-  return children;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: SKIP_WHEN_LOGGED_IN + HOLD_FORM }} />
+      {children}
+    </>
+  );
 }

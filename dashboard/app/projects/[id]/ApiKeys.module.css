@@ -1,4 +1,3 @@
-/* No rule on top: under the flag table's last line it looked like an empty row */
 .section {
   margin-top: 72px;
 }
@@ -21,19 +20,18 @@
   flex: 1;
 }
 
-/* Two options, so a switch instead of a select: a native select's menu looks different in every browser */
 .envPicker {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
 
+/* Safari ignores a float inside a flex fieldset */
 .envPicker legend {
   float: left;
+  width: 100%;
+  margin-bottom: 6px;
   padding: 0;
   font-size: 14px;
   font-weight: 600;
@@ -41,6 +39,7 @@
 
 .envOptions {
   display: flex;
+  clear: left;
 }
 
 .envOption {
@@ -65,7 +64,7 @@
   border-color: var(--ink);
 }
 
-/* Raised, or the option after it paints over one side of the ring */
+/* raised, or the next option paints over one side of the ring */
 .envOption:has(input:focus-visible) {
   z-index: 1;
   outline: 2px solid var(--ink);
@@ -85,7 +84,7 @@
   pointer-events: none;
 }
 
-/* The page's one yellow highlight, like the plan page: the key you must copy now. Dark text in both themes. */
+/* dark text on yellow in both themes */
 .created {
   --ink: #111111;
   --bg: #ffffff;
@@ -136,7 +135,6 @@
   font-weight: 600;
 }
 
-/* Loading, empty and error states sit where the list will be */
 .muted {
   margin: 32px 0 0;
   color: var(--muted);
@@ -150,8 +148,7 @@
   margin-top: 32px;
 }
 
-/* One grid for the whole list, so names, dates and buttons line up from row to row.
-   The last column keeps room for Revoke, so dates don't move when no row shows one. */
+/* the last column keeps room for Revoke when no row shows one */
 .list {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(6rem, auto);
@@ -162,7 +159,7 @@
   border-top: 1px solid var(--rule);
 }
 
-/* Revoke lines up with Create key at the edge, and a row keeps its height when its key is revoked */
+/* a row keeps its height when its key is revoked */
 .row {
   display: grid;
   grid-column: 1 / -1;
@@ -221,13 +218,11 @@
   display: none;
 }
 
-/* The confirm gets a line of its own instead of squeezing the name */
 .action:has(.confirm) {
   grid-column: 1 / -1;
   justify-self: stretch;
 }
 
-/* The warning starts under the name and the buttons stay at the edge, where Revoke was */
 .confirm {
   display: flex;
   flex-wrap: wrap;
@@ -251,7 +246,6 @@
   margin-left: auto;
 }
 
-/* A finger needs the links as tall as the buttons beside them */
 @media (pointer: coarse) {
   .createdActions :global(.link),
   .confirmButtons :global(.link) {
@@ -272,7 +266,7 @@
     align-items: center;
   }
 
-  /* Revoke stays at the end of the name's line, and the date gets the full width under both */
+  /* Revoke stays on the name's line, the date goes under both */
   .list {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 12px;

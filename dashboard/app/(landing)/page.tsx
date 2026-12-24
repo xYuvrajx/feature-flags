@@ -4,6 +4,7 @@ import { hasAssistant } from "@/lib/assistant";
 import AskAssistant from "../AskAssistant";
 import DemoButton from "../DemoButton";
 import RolloutPlay from "./RolloutPlay";
+import SkipWhenLoggedIn from "./SkipWhenLoggedIn";
 import flagsDark from "./images/flags-dark.webp";
 import flagsLight from "./images/flags-light.webp";
 import styles from "./page.module.css";
@@ -21,9 +22,6 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#2b2b29" },
   ],
 };
-
-// Runs before the page is painted, so logged-in people never see it
-const SKIP_WHEN_LOGGED_IN = `try { if (localStorage.getItem("token")) location.replace("/projects") } catch {}`;
 
 const CODE = `var user = new FlagContext("42",
     Map.of("country", "IN"));
@@ -51,7 +49,7 @@ const JOURNEY = [
 export default function LandingPage() {
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: SKIP_WHEN_LOGGED_IN }} />
+      <SkipWhenLoggedIn />
 
       <div className={styles.hero}>
         <header className={styles.header}>

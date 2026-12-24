@@ -6,17 +6,15 @@ import { api, ApiError, hasToken, saveToken } from "@/lib/api";
 import type { Project } from "@/lib/types";
 import styles from "./DemoButton.module.css";
 
-// Makes a demo account and opens its one project, where the switches are
 export default function DemoButton({ className }: { className?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // On success busy stays on, so a second tap can't make another account
+  // on success busy stays on: a second tap would make another account
   async function start() {
     if (busy) return;
     setBusy(true);
-    setError("");
     try {
       if (!hasToken()) saveToken((await api<{ token: string }>("/auth/demo", { method: "POST" })).token);
       const projects = await api<Project[]>("/projects");

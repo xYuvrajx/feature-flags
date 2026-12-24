@@ -3,7 +3,7 @@
 import { createContext, useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { api, DEMO_EMAIL, hasToken, logout, TOKEN_KEY } from "@/lib/api";
+import { api, DEMO_EMAIL, hasToken, logout, TOKEN_KEY, tokenUser } from "@/lib/api";
 import type { User } from "@/lib/types";
 import AskAssistant from "../AskAssistant";
 import styles from "./SignedIn.module.css";
@@ -19,18 +19,19 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
 
   useEffect(() => {
     if (!hasToken()) {
-      // Login goes to /projects anyway, so leave it out of the address
       const { pathname: page } = window.location;
       router.replace(page === "/projects" ? "/login" : `/login?next=${encodeURIComponent(page)}`);
       return;
     }
     setReady(true);
+    setUser(tokenUser());
 
+    // the session check: a 401 logs out, any other failure keeps the token's user
     api<User>("/me")
       .then(setUser)
-      .catch(() => setUser(null));
+      .catch(() => {});
 
-    // Another tab changed the token this one uses: removed means logged out or expired there, so here too
+    // another tab changed the token: removed means logged out or expired there
     const onStorage = (event: StorageEvent) => {
       if (event.key !== TOKEN_KEY) return;
       if (event.newValue === null) window.location.replace(`/login?expired&next=${encodeURIComponent(window.location.pathname)}`);
@@ -69,8 +70,16 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
                 </>
               )}
               {assistant && <AskAssistant className={`link ${styles.navLink}`}>Ask AI</AskAssistant>}
-              {/* A demo account can't be logged in to again, so it leaves by the front page */}
-              <button type="button" className={`link ${styles.navLink}`} onClick={() => logout(isDemo ? "/" : "/login")}>
+              {/* a demo account can't be logged in to again */}
+              <button
+                type="button"
+                className={`link ${styles.navLink}`}
+                data-logout
+                onClick={(event) => {
+                  // the project page cancels the click to keep unsaved rules
+                  if (!event.defaultPrevented) logout(isDemo ? "/" : "/login");
+                }}
+              >
                 Log out
               </button>
             </div>
@@ -82,8 +91,10 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
   );
 }
 
-// /signup sends logged-in people to their projects, so leave the demo first
+// /signup sends logged-in people to their projects
 function signUp(event: MouseEvent<HTMLAnchorElement>) {
+  // the project page cancels the click to keep unsaved rules
+  if (event.defaultPrevented) return;
   event.preventDefault();
   logout("/signup");
 }

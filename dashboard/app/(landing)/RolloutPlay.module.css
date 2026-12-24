@@ -42,7 +42,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Drawn by us, so it looks the same in every browser */
 .share input {
   appearance: none;
   width: 100%;
@@ -137,7 +136,7 @@
   transform: translateX(12px);
 }
 
-/* The yellow stays the same in the dark theme, so its toggle does too */
+/* the yellow stays the same in the dark theme */
 .example .toggle[data-on="false"] {
   background: #ffffff;
   border-color: #55554f;

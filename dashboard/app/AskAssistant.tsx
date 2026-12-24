@@ -9,7 +9,9 @@ const SUGGESTIONS = ["How does a change reach apps so fast?", "What if the flag 
 
 export default function AskAssistant({ className, children }: { className?: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const pressedOutside = useRef(false);
   const log = useRef<HTMLDivElement>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [draft, setDraft] = useState("");
@@ -21,8 +23,9 @@ export default function AskAssistant({ className, children }: { className?: stri
 
   function open() {
     dialog.current?.showModal();
-    // On phones the keyboard would cover the suggestions
+    // on phones the keyboard would cover the suggestions
     if (window.matchMedia("(pointer: fine)").matches) input.current?.focus();
+    else heading.current?.focus();
   }
 
   async function ask(question: string) {
@@ -52,14 +55,19 @@ export default function AskAssistant({ className, children }: { className?: stri
       <dialog
         ref={dialog}
         className={styles.dialog}
+        onMouseDown={(e) => {
+          pressedOutside.current = e.target === e.currentTarget;
+        }}
         onClick={(e) => {
-          if (e.target === e.currentTarget) e.currentTarget.close();
+          if (e.target === e.currentTarget && pressedOutside.current) e.currentTarget.close();
         }}
         aria-label="Ask AI about this"
       >
         <div className={styles.body}>
           <div className={styles.head}>
-            <h2>Ask AI about this</h2>
+            <h2 ref={heading} tabIndex={-1}>
+              Ask AI about this
+            </h2>
             <button type="button" className={`link ${styles.close}`} onClick={() => dialog.current?.close()}>
               Close
             </button>
@@ -138,7 +146,7 @@ async function send(question: string): Promise<Pick<Entry, "answer" | "error">> 
   }
 }
 
-// The answers mark code with backticks
+// the answers mark code with backticks
 function withCode(text: string) {
   return text.split("`").map((part, index) => (index % 2 ? <code key={index}>{part}</code> : part));
 }

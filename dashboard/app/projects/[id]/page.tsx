@@ -35,17 +35,12 @@ export default function ProjectPage() {
   const [rulesEdited, setRulesEdited] = useState(false);
   const [rulesSaving, setRulesSaving] = useState(false);
 
-  async function loadFlags() {
-    const list = await api<Flag[]>(`/projects/${id}/flags`);
-    setFlags(list);
-  }
-
   useEffect(() => {
     async function load() {
       try {
         const found = await api<Project>(`/projects/${id}`);
         setProject(found);
-        await loadFlags();
+        setFlags(await api<Flag[]>(`/projects/${id}/flags`));
       } catch (e) {
         if (!(e instanceof ApiError)) throw e;
         // 400 means the id in the URL isn't a number
@@ -60,29 +55,30 @@ export default function ProjectPage() {
   useEffect(() => {
     if (!project) return;
     const previous = document.title;
-    document.title = `${project.name} · Feature flags`;
-    // Coming from another page leaves focus on <body>; a screen reader should start at the project's name
+    const title = `${project.name} · Feature flags`;
+    document.title = title;
+    // a screen reader should start at the project's name
     if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
     return () => {
-      document.title = previous;
+      // the next page may have set its own title by now
+      if (document.title === title) document.title = previous;
     };
   }, [project]);
 
-  // Unsaved rules: ask before a link, Back, a reload or closing the tab throws them away
+  // unsaved rules: ask before a link, Log out, Back, a reload or closing the tab
   useEffect(() => {
     if (!rulesEdited) return;
     const token = localStorage.getItem(TOKEN_KEY);
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      // A logout, an ended session or another sign-in changed the token: these rules can't be saved from here anyway
+      // no prompt when the token changed: these rules can't be saved from here anyway
       if (localStorage.getItem(TOKEN_KEY) === token) event.preventDefault();
     };
     const onLinkClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest("a[href]");
-      // A modified click opens a new tab or window, which leaves this page and its rules alone
+      const link = (event.target as Element).closest("a[href], [data-logout]");
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (rulesSaving || !window.confirm(DISCARD_RULES)) event.preventDefault();
     };
-    // Back and Forward between dashboard pages don't unload the page; only the Navigation API can stop them
+    // Back and Forward between dashboard pages don't unload; only the Navigation API can stop them
     const navigation = "navigation" in window ? (window.navigation as EventTarget) : null;
     const onNavigate = (event: Event) => {
       const { navigationType } = event as Event & { navigationType: string };
@@ -118,12 +114,12 @@ export default function ProjectPage() {
       const created = await api<Flag>(`/projects/${id}/flags`, { method: "POST", body: { key: trimmedKey, description: description.trim() || null } });
       setKey("");
       setDescription("");
-      await loadFlags();
+      // same order as the server's list
+      setFlags((current) => current && [...current, created].sort((a, b) => (a.key < b.key ? -1 : 1)));
       setAdded(created.key);
     } catch (e) {
       setAdded("");
       if (!(e instanceof ApiError)) throw e;
-      // A taken key is the key field's fault, like a badly formed one
       const errors = e.status === 409 ? { key: "already used by another flag in this project" } : e.fieldErrors;
       setFieldErrors(errors);
       setCreateError(Object.keys(errors).length > 0 ? "" : e.message);
@@ -151,8 +147,7 @@ export default function ProjectPage() {
     }
   }
 
-  // Callers take only the part their request changed: answers can arrive out of order,
-  // and an older one mustn't undo a newer change to the other environment
+  // callers take only the part their request changed: answers can arrive out of order
   function updateFlag(flagId: number, change: (flag: Flag) => Flag) {
     setFlags((current) => (current ?? []).map((f) => (f.id === flagId ? change(f) : f)));
   }
@@ -167,7 +162,7 @@ export default function ProjectPage() {
 
   function closeRules() {
     if (!editing) return;
-    // Focus goes back to the rules link, unless the user moved on elsewhere during a slow save
+    // focus goes back to the rules link, unless the user moved on during a slow save
     const active = document.activeElement;
     const stillInPanel = active === document.body || document.getElementById("rules-panel")?.contains(active);
     setRulesEdited(false);
@@ -356,7 +351,7 @@ export default function ProjectPage() {
         </div>
       )}
 
-      {/* Loads alongside the flags, but shows with them, so the list above doesn't push it down */}
+      {/* loads alongside the flags, shows with them */}
       <div hidden={flags === null}>
         <ApiKeys projectId={id} />
       </div>

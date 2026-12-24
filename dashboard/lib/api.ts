@@ -1,9 +1,12 @@
+import type { User } from "./types";
+
 export const TOKEN_KEY = "token";
 
-// Every demo account has an address like this, set in flag-server's DemoService
+// set in flag-server's DemoService
 export const DEMO_EMAIL = "@demo.invalid";
 
 const UNREACHABLE = "Can't reach the server. Check your connection and try again.";
+const STORAGE_BLOCKED = "Your browser is blocking storage for this site. Allow it to log in.";
 
 export class ApiError extends Error {
   status: number;
@@ -16,15 +19,39 @@ export class ApiError extends Error {
   }
 }
 
+// a browser that blocks site storage throws on every use of it
+function readToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function hasToken() {
-  return localStorage.getItem(TOKEN_KEY) !== null;
+  return readToken() !== null;
+}
+
+// the login token carries the id and email that /me answers with
+export function tokenUser(): User | null {
+  try {
+    const payload = (localStorage.getItem(TOKEN_KEY) ?? "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload), (c) => c.charCodeAt(0))));
+    return typeof claims.email === "string" ? { id: Number(claims.sub), email: claims.email } : null;
+  } catch {
+    return null;
+  }
 }
 
 export function saveToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    throw new ApiError(0, STORAGE_BLOCKED);
+  }
 }
 
-// replace() keeps the logged-in page out of history, so Back doesn't bounce off the login page.
+// replace() keeps the logged-in page out of history
 export function logout(to = "/login") {
   localStorage.removeItem(TOKEN_KEY);
   window.location.replace(to);
@@ -36,12 +63,15 @@ type Options = {
 };
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
-  // Login and sign-up answer 401 for a wrong password; that must show as an error, not log you out
+  // the server answers an odd address with a 401, which would log you out
+  if (!/^[\w/-]+$/.test(path)) throw new ApiError(400, "This address isn't valid.");
+
+  // a 401 from /auth/ means wrong password, not expired session
   const isAuthCall = path.startsWith("/auth/");
   const method = options.method ?? "GET";
 
   const headers: Record<string, string> = {};
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = readToken();
   if (token && !isAuthCall) headers["Authorization"] = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
@@ -51,7 +81,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      // a request lost on the way never gets an answer, so give up and show the error instead of waiting forever
+      // a lost request never gets an answer
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
@@ -59,9 +89,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
 
   if (response.status === 401 && !isAuthCall) {
-    // The reason tells the login page what to say: the session ended, maybe in the middle of a change
     logout(`/login?${method === "GET" ? "expired" : "unsaved"}&next=${encodeURIComponent(window.location.pathname)}`);
-    // The browser is already leaving for the login page; an error here would only flash on this one
+    // the browser is already leaving, an error here would only flash
     return new Promise<T>(() => {});
   }
 
@@ -69,12 +98,12 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const data = isJson ? await response.json().catch(() => null) : null;
 
   if (!response.ok) {
-    // A plain-text 5xx comes from the dashboard's proxy when flag-server is down
+    // a plain-text 5xx comes from the dashboard's proxy when flag-server is down
     const proxyFailed = !isJson && response.status >= 500;
     const message = proxyFailed ? UNREACHABLE : (data?.detail ?? `Request failed (HTTP ${response.status})`);
     throw new ApiError(response.status, message, data?.errors);
   }
-  // Every answer but a revoke's empty 204 is JSON; anything else didn't come from flag-server
+  // only a 204 has no JSON; anything else didn't come from flag-server
   if (data === null && response.status !== 204) throw new ApiError(0, UNREACHABLE);
 
   return data as T;
