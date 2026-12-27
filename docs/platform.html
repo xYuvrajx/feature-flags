@@ -363,7 +363,7 @@ li{margin-bottom:6px}
 <li><code>flag-client</code> reads <code>flags.api-key</code>. The server address comes from <code>flags.server-url</code> or <code>FLAG_SERVER_URL</code>, and is the hosted server otherwise.</li>
 <li>It calls <code>GET /sdk/v1/flags</code> and keeps the flags in memory.</li>
 <li>It opens the SSE stream for instant changes and still polls every 30 seconds as a safety net. A dropped stream, or one silent for 60 s, reconnects after 5 s.</li>
-<li>If the server is unreachable, it keeps the last flags. If the server refuses the key, it stops asking and keeps the last flags until the app restarts. An unknown flag is off.</li>
+<li>If the server is unreachable, it keeps the last flags. An app that starts while the server is down has none yet, so every flag is off until it connects. If the server refuses the key, it stops asking and keeps the last flags until the app restarts. An unknown flag is off.</li>
 </ol>
 </div>
 <div>
