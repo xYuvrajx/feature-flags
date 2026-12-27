@@ -45,5 +45,27 @@ jobs:
           printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/vm_key
           chmod 600 ~/.ssh/vm_key
           printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          gzip -c flag-server/target/flag-server |
-            ssh -i ~/.ssh/vm_key -o BatchMode=yes ubuntu@92.4.94.120 'sudo /usr/local/sbin/flag-server-install'
+          deploy() {
+            gzip -c flag-server/target/flag-server |
+              ssh -i ~/.ssh/vm_key -o BatchMode=yes -o ConnectTimeout=20 ubuntu@92.4.94.120 'sudo /usr/local/sbin/flag-server-install'
+          }
+          # 255 means the connection failed, not the install: try once more
+          deploy || { [ $? = 255 ] && sleep 20 && deploy; }
+
+  # one Telegram message, sent from the VM because the bot's token is there
+  alert:
+    needs: build
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Send a Telegram alert
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/vm_key
+          chmod 600 ~/.ssh/vm_key
+          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/vm_key -o BatchMode=yes -o ConnectTimeout=20 ubuntu@92.4.94.120 "sudo /usr/local/sbin/deploy-failed-alert flag-server $RUN_URL"
