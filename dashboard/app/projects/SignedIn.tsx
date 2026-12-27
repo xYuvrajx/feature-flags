@@ -56,7 +56,7 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
         <div className={styles.row}>
           <Link href="/projects" className="wordmark">
             <span className="toggle-glyph" />
-            <span className={styles.name}>feature-flags</span>
+            feature-flags
           </Link>
           {ready && (
             <div className={styles.account}>
@@ -70,7 +70,6 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
                   </Link>
                 </>
               )}
-              {assistant && <AskAssistant className={`link ${styles.navLink}`}>Ask AI</AskAssistant>}
               {/* a demo account can't be logged in to again */}
               <button
                 type="button"
@@ -88,6 +87,7 @@ export default function SignedIn({ assistant, children }: { assistant: boolean; 
         </div>
       </header>
       {ready && children}
+      {ready && assistant && <AskAssistant className={styles.ask}>Ask AI</AskAssistant>}
     </UserContext>
   );
 }

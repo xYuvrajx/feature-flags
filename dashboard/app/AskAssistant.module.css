@@ -1,3 +1,31 @@
+.open {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1;
+  min-height: 48px;
+}
+
+/* solid: button.secondary is transparent */
+button.open {
+  background: var(--bg);
+}
+
+/* the usual grey would blend into the grey sections */
+@media (hover: hover) {
+  button.open:hover:not([aria-disabled="true"]) {
+    color: var(--bg);
+    background: var(--ink);
+  }
+}
+
+@media (max-width: 639px) {
+  .open {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
 .dialog {
   width: calc(100% - 32px);
   max-width: 480px;
@@ -165,7 +193,7 @@
   .dialog {
     width: 100%;
     max-width: none;
-    max-height: calc(100dvh - 24px);
+    max-height: 85dvh;
     margin: auto 0 0;
     border-width: 1px 0 0;
   }

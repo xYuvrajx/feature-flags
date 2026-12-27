@@ -85,13 +85,6 @@
   text-decoration: none;
 }
 
-/* the name is hidden on small phones */
-@media (pointer: coarse) {
-  .row :global(.wordmark) {
-    min-width: 44px;
-  }
-}
-
 @media (hover: hover) {
   .demo a:hover {
     text-decoration-thickness: 2px;
@@ -100,6 +93,15 @@
   .navLink:hover {
     color: var(--muted);
   }
+}
+
+/* so the button never sits on the last row or on what has focus */
+main:has(~ .ask) {
+  margin-bottom: 96px;
+}
+
+html:has(.ask) {
+  scroll-padding-bottom: 80px;
 }
 
 @media (pointer: coarse) {
@@ -112,19 +114,6 @@
 @media (max-width: 560px) {
   .email {
     display: none;
-  }
-}
-
-/* three links leave no room for the name: screen readers only.
-   also before the links are drawn: the name would show, then go */
-@media (max-width: 419px) {
-  .row:not(:has(.account)) .name,
-  .row:has(.email):has([aria-haspopup]) .name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }
 

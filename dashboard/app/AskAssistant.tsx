@@ -7,7 +7,7 @@ type Entry = { question: string; answer?: string; error?: string };
 
 const SUGGESTIONS = ["How does a change reach apps so fast?", "What if the flag server goes down?", "How does a percentage rollout pick users?"];
 
-export default function AskAssistant({ className, children }: { className?: string; children: ReactNode }) {
+export default function AskAssistant({ className, children }: { className: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -50,7 +50,7 @@ export default function AskAssistant({ className, children }: { className?: stri
 
   return (
     <>
-      <button type="button" className={className} onClick={open} aria-haspopup="dialog">
+      <button type="button" className={`secondary ${styles.open} ${className}`} onClick={open} aria-haspopup="dialog">
         {children}
       </button>
 
